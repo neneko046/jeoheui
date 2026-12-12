@@ -36,24 +36,32 @@ def compiler_options(config):
                 remove_leading_newline=trim[config.leading])
 
 
-def compile_for(text, config, filler="ㅇ"):
+def compile_for(text, config, filler="ㅇ", *, construction=12):
     out = StringIO()
-    compiler.compile(text, out, nop_character=filler, **compiler_options(config))
+    compiler.compile(text, out, nop_character=filler, construction=construction,
+                     **compiler_options(config))
     # The compiler emits a final delimiter. Remove exactly that delimiter
     # so a target preserving terminal empty lines sees the same rectangle.
     return out.getvalue().removesuffix("\n")
 
 
-def check_pair(text, source_config, target_config):
+def expected_shape(graph, construction=12):
+    if construction not in (11, 12):
+        raise ValueError("construction must be 11 or 12")
+    border = 4 if construction == 11 else 1
+    return (construction * graph.height + border,
+            construction * graph.width + border)
+
+
+def check_pair(text, source_config, target_config, *, construction=12):
     """Return comparison and structural violations for a specific pair."""
     expected = Graph(text, source_config)
-    actual = Graph(compile_for(text, source_config), target_config)
+    actual = Graph(compile_for(text, source_config, construction=construction), target_config)
     return compare(expected, actual), validate(
-        actual, expected_shape=(12 * expected.height + 1,
-                                12 * expected.width + 1))
+        actual, expected_shape=expected_shape(expected, construction))
 
 
-def check_matrix(text, source_configs=None, target_configs=None):
+def check_matrix(text, source_configs=None, target_configs=None, *, construction=12):
     """Yield failed pairs only; success means the iterator is exhausted."""
     if source_configs is None:
         source_configs = geometry_configs()
@@ -62,11 +70,10 @@ def check_matrix(text, source_configs=None, target_configs=None):
     target_configs = tuple(target_configs)
     for source_config in source_configs:
         expected = Graph(text, source_config)
-        output = compile_for(text, source_config)
+        output = compile_for(text, source_config, construction=construction)
         for target_config in target_configs:
             actual = Graph(output, target_config)
             result = compare(expected, actual)
-            violations = validate(actual, expected_shape=(
-                12 * expected.height + 1, 12 * expected.width + 1))
+            violations = validate(actual, expected_shape=expected_shape(expected, construction))
             if not result.equivalent or violations:
                 yield source_config, target_config, result, violations
