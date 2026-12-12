@@ -23,7 +23,7 @@ class CompactTests(unittest.TestCase):
         })
 
     def test_existing_api_default_and_compact(self):
-        for construction, shape in ((12,(13,13)), (11,(15,15)), (10,(14,15)), ("9x11",(13,15))):
+        for construction, shape in ((12,(13,13)), (11,(15,15)), (10,(14,15)), ("9x11",(13,15)), ("9x10",(13,14))):
             output=compile_for("하", Config(), construction=construction)
             g=Graph(output)
             self.assertEqual((g.height,g.width),shape)
@@ -111,3 +111,7 @@ class Compact10Tests(CompactTests):
 
 class Compact9x11Tests(CompactTests):
     construction = "9x11"
+
+
+class Compact9x10Tests(CompactTests):
+    construction = "9x10"

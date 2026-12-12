@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # coding: utf-8
-"""Compact Aheui normalization (11x11, 10x10 or 9x11 tiles).
+"""Compact Aheui normalization (11x11, 10x10, 9x11 or 9x10 tiles).
 
 Internal templates are transposed from the supplied 11x11 construction,
 with logical axes relabeled. Unreachable cells are explicitly masked.
@@ -298,10 +298,13 @@ def _layout(construction):
     if construction == 10:
         import compact10_data as data
         return data.SIZE,data.SIZE,data.LEFT_GUARD,data.TEMPLATES,data.GUARDS,data.STATE_START,data.STATE_EXIT
+    if construction == "9x10":
+        import compact9x10_data as data
+        return data.HEIGHT,data.WIDTH,data.LEFT_GUARD,data.TEMPLATES,data.GUARDS,data.STATE_START,data.STATE_EXIT
     if construction == "9x11":
         import compact9x11_data as data
         return data.HEIGHT,data.WIDTH,data.LEFT_GUARD,data.TEMPLATES,data.GUARDS,data.STATE_START,data.STATE_EXIT
-    raise ValueError("compact construction must be 10, 11 or 9x11")
+    raise ValueError("compact construction must be 10, 11, 9x10 or 9x11")
 
 
 def _assemble(kinds, naive_border, construction=11):
@@ -407,7 +410,7 @@ def verify(construction=11):
         if actual == expected: return True
         # A depth-zero entry may also be reached at speed two. Every
         # first cell has an absolute vowel; incoming speed is overwritten.
-        return (construction == "9x11" and actual[0] == expected[0]
+        return (construction in ("9x11", "9x10") and actual[0] == expected[0]
                 and actual[1] == tuple(2*d for d in expected[1]))
     local=0
     for k,grid in templates.items():
@@ -456,7 +459,7 @@ def main():
     p.add_argument("input",nargs="?");p.add_argument("output",nargs="?")
     p.add_argument("--naive-border",action="store_true");p.add_argument("--verify",action="store_true")
     p.add_argument("--filler",default="ㅇ")
-    p.add_argument("--construction",type=lambda x: int(x) if x.isdigit() else x,choices=(10,11,"9x11"),default=11)
+    p.add_argument("--construction",type=lambda x: int(x) if x.isdigit() else x,choices=(10,11,"9x11","9x10"),default=11)
     args=p.parse_args()
     if args.verify:
         for k,v in verify(args.construction).items():print(f"{k}: {v}")

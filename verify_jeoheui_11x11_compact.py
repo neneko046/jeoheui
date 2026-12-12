@@ -2,9 +2,9 @@
 import itertools,random,argparse
 import jeoheui_11x11_compact as m
 parser=argparse.ArgumentParser(description=__doc__)
-parser.add_argument("--construction", type=lambda x: int(x) if x.isdigit() else x, choices=(10,11,"9x11"), default=11)
+parser.add_argument("--construction", type=lambda x: int(x) if x.isdigit() else x, choices=(10,11,"9x11","9x10"), default=11)
 construction=parser.parse_args().construction
-th,tw,bh,bw={"9x11":(9,11,4,4),10:(10,10,4,5),11:(11,11,4,4)}[construction]
+th,tw,bh,bw={"9x10":(9,10,4,4),"9x11":(9,11,4,4),10:(10,10,4,5),11:(11,11,4,4)}[construction]
 MOV={0:(0,1),2:(0,2),4:(0,-1),6:(0,-2),8:(-1,0),12:(-2,0),13:(1,0),17:(2,0)}
 REV={2,3,4,5,6,8,10,12,14,16,17}
 class Graph:
