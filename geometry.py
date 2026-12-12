@@ -46,9 +46,9 @@ def compile_for(text, config, filler="ㅇ", *, construction=12):
 
 
 def expected_shape(graph, construction=12):
-    if construction not in ("9x10", "9x11", 10, 11, 12):
-        raise ValueError("construction must be 9x10, 9x11, 10, 11 or 12")
-    th,tw,bh,bw = {"9x10":(9,10,4,4), "9x11":(9,11,4,4), 10:(10,10,4,5),
+    if construction not in (9, "9x10", "9x11", 10, 11, 12):
+        raise ValueError("construction must be 9, 9x10, 9x11, 10, 11 or 12")
+    th,tw,bh,bw = {9:(9,9,4,4), "9x10":(9,10,4,4), "9x11":(9,11,4,4), 10:(10,10,4,5),
                    11:(11,11,4,4), 12:(12,12,1,1)}[construction]
     return (th * graph.height + bh,
             tw * graph.width + bw)

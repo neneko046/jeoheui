@@ -23,7 +23,7 @@ class CompactTests(unittest.TestCase):
         })
 
     def test_existing_api_default_and_compact(self):
-        for construction, shape in ((12,(13,13)), (11,(15,15)), (10,(14,15)), ("9x11",(13,15)), ("9x10",(13,14))):
+        for construction, shape in ((12,(13,13)), (11,(15,15)), (10,(14,15)), ("9x11",(13,15)), ("9x10",(13,14)), (9,(13,13))):
             output=compile_for("하", Config(), construction=construction)
             g=Graph(output)
             self.assertEqual((g.height,g.width),shape)
@@ -31,7 +31,7 @@ class CompactTests(unittest.TestCase):
         self.assertEqual(compile_for("하", Config()),
                          compile_for("하", Config(), construction=12))
         with self.assertRaises(ValueError):
-            compiler.compile("하", io.StringIO(), construction=9)
+            compiler.compile("하", io.StringIO(), construction=8)
 
     def test_geometry_matrix(self):
         fixtures = ["하", "x", "뷰\n박\nx", "\n뷰하", "유\n\n하",
@@ -115,3 +115,7 @@ class Compact9x11Tests(CompactTests):
 
 class Compact9x10Tests(CompactTests):
     construction = "9x10"
+
+
+class Compact9Tests(CompactTests):
+    construction = 9

@@ -16,7 +16,7 @@ def compile(source, out_file, newline_in=(u'\r\n', u'\n', u'\r'),
                 ('nop_ignored', 'nop_ignored_v', 'nop_ignored'),
             ), remove_trailing_newline=True,
             remove_leading_newline=False, construction=12):
-    if construction in (10, 11, "9x11", "9x10"):
+    if construction in (9, 10, 11, "9x11", "9x10"):
         from jeoheui_11x11_compact import compile as compile_compact
         return compile_compact(
             source, out_file, newline_in=newline_in,
@@ -25,7 +25,7 @@ def compile(source, out_file, newline_in=(u'\r\n', u'\n', u'\r'),
             remove_trailing_newline=remove_trailing_newline,
             remove_leading_newline=remove_leading_newline, construction=construction)
     if construction != 12:
-        raise ValueError("construction must be 9x10, 9x11, 10, 11 or 12")
+        raise ValueError("construction must be 9, 9x10, 9x11, 10, 11 or 12")
     re_splitlines = re.compile(u'|'.join(
         re.escape(s)
         for s in reversed(sorted(newline_in, key=len))
@@ -145,6 +145,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Normalize Aheui spatially")
     parser.add_argument("input")
     parser.add_argument("output")
-    parser.add_argument("--construction", type=lambda x: int(x) if x.isdigit() else x, choices=("9x10", "9x11", 10, 11, 12), default=12)
+    parser.add_argument("--construction", type=lambda x: int(x) if x.isdigit() else x, choices=(9, "9x10", "9x11", 10, 11, 12), default=12)
     args = parser.parse_args()
     main(args.input, args.output, args.construction)
