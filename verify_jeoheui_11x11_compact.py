@@ -1,6 +1,9 @@
 """Independent coordinate-based differential audit of the compact compiler."""
-import itertools,random
+import itertools,random,argparse
 import jeoheui_11x11_compact as m
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--construction", type=int, choices=(10,11), default=11)
+construction=parser.parse_args().construction
 MOV={0:(0,1),2:(0,2),4:(0,-1),6:(0,-2),8:(-1,0),12:(-2,0),13:(1,0),17:(2,0)}
 REV={2,3,4,5,6,8,10,12,14,16,17}
 class Graph:
@@ -61,8 +64,8 @@ total=0
 for h,v,mod in itertools.product((False,True),repeat=3):
  fails=[];bad=0;ok=0
  for s in programs:
-  rows=s.split('\n');out=m.compile_text(s,naive_border=mod,nop_pattern=pat(h,v)).splitlines();b=Graph(out,True,True,False);a=Graph(rows,h,v,mod);err=compare(a,b)
-  assert len(out)==11*len(rows)+4 and all(len(row)==11*max(map(len,rows))+4 for row in out)
+  rows=s.split('\n');out=m.compile_text(s,naive_border=mod,nop_pattern=pat(h,v),construction=construction).splitlines();b=Graph(out,True,True,False);a=Graph(rows,h,v,mod);err=compare(a,b)
+  assert len(out)==construction*len(rows)+4 and all(len(row)==construction*max(map(len,rows))+(5 if construction==10 else 4) for row in out)
   if err:fails.append((s,err))
   else:ok+=1
   if b.badwrap:bad+=1
@@ -74,7 +77,7 @@ print('Total independent equivalence comparisons:',total)
 for s in ['뷰\n박\nx','뱌x차\n차\nx야하아\n우x','아야\n하','\n뷰하','유\n\n하']:
  for h,v,mod in itertools.product((False,True),repeat=3):
   a=Graph(s.split('\n'),h,v,mod)
-  out=m.compile_text(s,naive_border=mod,nop_pattern=pat(h,v),nop_character='하').splitlines()
+  out=m.compile_text(s,naive_border=mod,nop_pattern=pat(h,v),nop_character='하',construction=construction).splitlines()
   b=Graph(out,True,True,True)
   assert compare(a,b) is None and not b.badwrap
 print('Executable filler comparisons: 40 passed')

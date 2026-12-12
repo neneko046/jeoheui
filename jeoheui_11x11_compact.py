@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # coding: utf-8
-"""11x11 Aheui normalization with two-cell guard strips (11h+4 x 11w+4).
+"""Compact Aheui normalization (11x11 or 10x10 tiles).
 
 Internal templates are transposed from the supplied 11x11 construction,
 with logical axes relabeled. Unreachable cells are explicitly masked.
@@ -292,65 +292,76 @@ def classify(lines, nop_pattern=NOP_PATTERN):
     return kinds
 
 
-def _assemble(kinds, naive_border):
-    """Build a single symbolic rectangle. No large-border alternative."""
-    h,w=len(kinds),len(kinds[0]); H,W=11*h+4,11*w+4
+def _layout(construction):
+    if construction == 11:
+        return 11,2,TEMPLATES,GUARDS,STATE_START,STATE_EXIT
+    if construction == 10:
+        import compact10_data as data
+        return data.SIZE,data.LEFT_GUARD,data.TEMPLATES,data.GUARDS,data.STATE_START,data.STATE_EXIT
+    raise ValueError("compact construction must be 10 or 11")
+
+
+def _assemble(kinds, naive_border, construction=11):
+    size,left,templates,guards,_,_=_layout(construction)
+    h,w=len(kinds),len(kinds[0]); H,W=size*h+4,size*w+left+2
     out=[["ㅇ"]*W for _ in range(H)]
-    # Vertical pairs use the original horizontal geometry after transposition.
-    # Opposite physical strips are adjacent through the global wrap seam.
-    rows=(H-2,H-1,0,1); cols=(W-2,W-1,0,1)
+    rows=(H-2,H-1,0,1); cols=(W-2,W-1,*range(left))
     mode=int(bool(naive_border))
     for j in range(w):
-        g=GUARDS[f"h{mode}{int(j==0)}"]
+        g=guards[f"h{mode}{int(j==0)}"]
         start=-2 if j==0 else 0
         for i,row in enumerate(g):
             for c,ch in enumerate(row,start):
-                out[rows[i]][2+11*j+c]=ch
+                out[rows[i]][left+size*j+c]=ch
+    # The 10x10 first-block startup strip begins one column right of origin.
+    for c in range(left-2):
+        out[0][c]="아"
     for i in range(h):
-        g=GUARDS[f"v{mode}0"]
+        g=guards[f"v{mode}0"]
         for j,row in enumerate(g):
             for r,ch in enumerate(row):
-                out[2+11*i+r][cols[j]]=TRANSPOSE[ch]
+                out[2+size*i+r][cols[j]]=TRANSPOSE[ch]
     for i,row in enumerate(kinds):
         for j,k in enumerate(row):
-            for r,line in enumerate(TEMPLATES[k]):
-                out[2+11*i+r][2+11*j:13+11*j]=line
+            for r,line in enumerate(templates[k]):
+                out[2+size*i+r][left+size*j:left+size*(j+1)]=line
     return out
 
 
 def compile_text(source, *, newline_in=("\r\n","\n","\r"),
                  naive_border=False, newline_out="\n",
                  remove_trailing_newline=True, remove_leading_newline=False,
-                 nop_pattern=NOP_PATTERN, nop_character="ㅇ"):
+                 nop_pattern=NOP_PATTERN, nop_character="ㅇ", construction=11):
     """Compile with the original geometry and serialization options."""
     if len(nop_character)!=1 or nop_character in "\r\n" or nop_character in newline_out:
         raise ValueError("filler must be one non-delimiter character")
     if not newline_out: raise ValueError("output delimiter must not be empty")
     lines=split_source(source,newline_in,remove_trailing_newline,remove_leading_newline)
     kinds=classify(lines,nop_pattern)
-    out=_assemble(kinds,naive_border)
+    size,left,templates,_,_,_=_layout(construction)
+    out=_assemble(kinds,naive_border,construction)
     for i,row in enumerate(kinds):
         for j,k in enumerate(row):
             if k.startswith("nop"): continue
             initial,rest=divmod(ord(lines[i][j])-0xAC00,588)
             final=rest%28
-            for r,line in enumerate(TEMPLATES[k]):
+            for r,line in enumerate(templates[k]):
                 for c,ch in enumerate(line):
                     if ch in OPS:
                         v={"차":0,"처":4,"초":8,"추":13}[ch]
                         # A source operation may itself be a no-op (ㅇ initial).
                         # Substitute after assembling; do not confuse it with filler.
-                        out[2+11*i+r][2+11*j+c]=chr(0xAC00+588*initial+28*v+final)
+                        out[2+size*i+r][left+size*j+c]=chr(0xAC00+588*initial+28*v+final)
     return newline_out.join("".join(nop_character if ch=="ㅇ" else ch for ch in row) for row in out)+newline_out
 
 
 def compile(source, out_file, newline_in=("\r\n","\n","\r"),
             naive_border=False, newline_out="\n", remove_trailing_newline=True,
-            remove_leading_newline=False, nop_pattern=NOP_PATTERN, nop_character="ㅇ"):
+            remove_leading_newline=False, nop_pattern=NOP_PATTERN, nop_character="ㅇ", construction=11):
     out_file.write(compile_text(source,newline_in=newline_in,naive_border=naive_border,
         newline_out=newline_out,remove_trailing_newline=remove_trailing_newline,
         remove_leading_newline=remove_leading_newline,nop_pattern=nop_pattern,
-        nop_character=nop_character))
+        nop_character=nop_character,construction=construction))
 
 
 def _walk(grid, start, *, reverse=False, stop=None, wrap=None, allowed=None):
@@ -387,44 +398,45 @@ def _contract(kind,d,p,reverse):
     return d,"E1" if s=="1" else "B",1
 
 
-def verify():
+def verify(construction=11):
+    size,left,templates,_,state_start,state_exit=_layout(construction)
     local=0
-    for k,grid in TEMPLATES.items():
+    for k,grid in templates.items():
         used=set()
-        for (d,p),(x,v) in STATE_START.items():
+        for (d,p),(x,v) in state_start.items():
             for rev in ((False,True) if not k.startswith("nop") and p!="B" else (False,)):
                 q,s,count=_contract(k,d,p,rev)
                 y,u,ops,path=_walk(grid,x,reverse=rev)
-                assert (y,u)==STATE_EXIT[q,s] and len(ops)==count,(k,d,p,rev,y,u)
+                assert (y,u)==state_exit[q,s] and len(ops)==count,(k,d,p,rev,y,u)
                 for r,c in ops:
                     for dr,dc in (MOVES[grid[r][c]],tuple(-a for a in MOVES[grid[r][c]])):
                         assert grid[r+dr][c+dc] in ROUTES
                 used.update(path);local+=1
         assert used=={(r,c) for r,row in enumerate(grid) for c,ch in enumerate(row) if ch!="ㅇ"}
-    for (d,p),(x,v) in STATE_EXIT.items():
+    for (d,p),(x,v) in state_exit.items():
         dr,dc={"D":(1,0),"U":(-1,0),"R":(0,1),"L":(0,-1)}[d]
-        assert (tuple(a-11*b for a,b in zip(x,(dr,dc))),v)==STATE_START[d,p]
+        assert (tuple(a-size*b for a,b in zip(x,(dr,dc))),v)==state_start[d,p]
     borders=startups=0
     for h,w in ((1,1),(1,2),(2,1),(2,3),(3,2),(4,4)):
         for naive,wrap in itertools.product((False,True),repeat=2):
-            g=_assemble([["DEFAULT"]*w for _ in range(h)],naive)
-            H,W=len(g),len(g[0]);guard={(r,c) for r in range(H) for c in range(W) if r<2 or r>=H-2 or c<2 or c>=W-2}
+            g=_assemble([["DEFAULT"]*w for _ in range(h)],naive,construction)
+            H,W=len(g),len(g[0]);guard={(r,c) for r in range(H) for c in range(W) if r<2 or r>=H-2 or c<left or c>=W-2}
             used=set()
-            first=tuple(a+2 for a in STATE_START["D","E1"][0])
+            first=tuple(a+b for a,b in zip(state_start["D","E1"][0],(2,left)))
             y,v,ops,path=_walk(g,(0,0),stop=first,wrap=wrap,allowed=guard)
             assert (y,v,ops)==(first,(1,0),[]);used.update(path);startups+=1
             for d in "DURL":
                 for index in range(w if d in "DU" else h):
                     for p in ("E1","E2","B"):
-                        er,ec=STATE_EXIT[d,p][0]
-                        sr,sc=STATE_START[d,p if naive or p=="E1" else "E2"][0]
+                        er,ec=state_exit[d,p][0]
+                        sr,sc=state_start[d,p if naive or p=="E1" else "E2"][0]
                         t=p if naive or p=="E1" else "E2"
-                        if d=="D":a=(2+11*(h-1)+er,2+11*index+ec);b=(2+sr,2+11*index+sc)
-                        elif d=="U":a=(2+er,2+11*index+ec);b=(2+11*(h-1)+sr,2+11*index+sc)
-                        elif d=="R":a=(2+11*index+er,2+11*(w-1)+ec);b=(2+11*index+sr,2+sc)
-                        else:a=(2+11*index+er,2+ec);b=(2+11*index+sr,2+11*(w-1)+sc)
+                        if d=="D":a=(2+size*(h-1)+er,left+size*index+ec);b=(2+sr,left+size*index+sc)
+                        elif d=="U":a=(2+er,left+size*index+ec);b=(2+size*(h-1)+sr,left+size*index+sc)
+                        elif d=="R":a=(2+size*index+er,left+size*(w-1)+ec);b=(2+size*index+sr,left+sc)
+                        else:a=(2+size*index+er,left+ec);b=(2+size*index+sr,left+size*(w-1)+sc)
                         y,v,ops,path=_walk(g,a,stop=b,wrap=wrap,allowed=guard)
-                        assert (y,v,ops)==(b,STATE_START[d,t][1],[]),(h,w,naive,wrap,d,p,a,b,y,v)
+                        assert (y,v,ops)==(b,state_start[d,t][1],[]),(h,w,naive,wrap,d,p,a,b,y,v)
                         used.update(path);borders+=1
             assert used=={(r,c) for r,c in guard if g[r][c]!="ㅇ"},("guard mask",h,w,naive)
     return {"local_tile_contracts":local,"seams":12,"border_contracts":borders,"startup_contracts":startups}
@@ -435,14 +447,15 @@ def main():
     p.add_argument("input",nargs="?");p.add_argument("output",nargs="?")
     p.add_argument("--naive-border",action="store_true");p.add_argument("--verify",action="store_true")
     p.add_argument("--filler",default="ㅇ")
+    p.add_argument("--construction",type=int,choices=(10,11),default=11)
     args=p.parse_args()
     if args.verify:
-        for k,v in verify().items():print(f"{k}: {v}")
+        for k,v in verify(args.construction).items():print(f"{k}: {v}")
         return
     if args.input:
         with open(args.input,encoding="utf-8",newline="") as f:source=f.read()
     else:source=sys.stdin.read()
-    result=compile_text(source,naive_border=args.naive_border,nop_character=args.filler)
+    result=compile_text(source,naive_border=args.naive_border,nop_character=args.filler,construction=args.construction)
     if args.output:
         with open(args.output,"w",encoding="utf-8",newline="") as f:f.write(result)
     else:sys.stdout.write(result)

@@ -14,14 +14,16 @@ from validate import validate
 
 
 class CompactTests(unittest.TestCase):
+    construction = 11
+
     def test_local_contracts(self):
-        self.assertEqual(compact.verify(), {
+        self.assertEqual(compact.verify(self.construction), {
             "local_tile_contracts": 288, "seams": 12,
             "border_contracts": 624, "startup_contracts": 24,
         })
 
     def test_existing_api_default_and_compact(self):
-        for construction, shape in ((12,(13,13)), (11,(15,15))):
+        for construction, shape in ((12,(13,13)), (11,(15,15)), (10,(14,15))):
             output=compile_for("하", Config(), construction=construction)
             g=Graph(output)
             self.assertEqual((g.height,g.width),shape)
@@ -29,7 +31,7 @@ class CompactTests(unittest.TestCase):
         self.assertEqual(compile_for("하", Config()),
                          compile_for("하", Config(), construction=12))
         with self.assertRaises(ValueError):
-            compiler.compile("하", io.StringIO(), construction=10)
+            compiler.compile("하", io.StringIO(), construction=9)
 
     def test_geometry_matrix(self):
         fixtures = ["하", "x", "뷰\n박\nx", "\n뷰하", "유\n\n하",
@@ -43,7 +45,7 @@ class CompactTests(unittest.TestCase):
                          "hello.in.aheui").read_text(encoding="utf-8"))
         for text in fixtures:
             with self.subTest(text=text):
-                self.assertIsNone(next(check_matrix(text, construction=11),None))
+                self.assertIsNone(next(check_matrix(text, construction=self.construction),None))
 
     def test_synthetic_padding_patterns(self):
         text="뱌x차\n차\nx야하아\n우x"
@@ -53,7 +55,7 @@ class CompactTests(unittest.TestCase):
             for naive in (False,True):
                 logical=LogicalGraph(text,pattern,naive)
                 out=io.StringIO()
-                compiler.compile(text,out,construction=11,nop_pattern=pattern,
+                compiler.compile(text,out,construction=self.construction,nop_pattern=pattern,
                                  naive_border=naive)
                 for target in (Config(),Config(horizontal="rectangular",
                                                vertical="rectangular",
@@ -61,20 +63,20 @@ class CompactTests(unittest.TestCase):
                     actual=Graph(out.getvalue(),target)
                     result=compare(logical,actual)
                     self.assertTrue(result.equivalent,(pattern,naive,result))
-                    self.assertEqual(validate(actual,expected_shape=expected_shape(logical,11)),[])
+                    self.assertEqual(validate(actual,expected_shape=expected_shape(logical,self.construction)),[])
 
     def test_filler(self):
         text="뷰\n박\nx"
         for config in geometry_configs():
-            default=compile_for(text,config,construction=11)
+            default=compile_for(text,config,construction=self.construction)
             mask={(r,c) for r,row in enumerate(default.splitlines())
                   for c,ch in enumerate(row) if ch=="ㅇ"}
             self.assertTrue(mask)
             for filler in ("하","아","x"):
-                actual=Graph(compile_for(text,config,filler,construction=11))
+                actual=Graph(compile_for(text,config,filler,construction=self.construction))
                 self.assertTrue(compare(Graph(text,config),actual).equivalent)
                 self.assertEqual(validate(actual,filler_mask=mask,
-                                           expected_shape=expected_shape(Graph(text,config),11)),[])
+                                           expected_shape=expected_shape(Graph(text,config),self.construction)),[])
 
     def test_parsing_and_serialization(self):
         for newline,text in (("universal","\r\n박하\r\n\r\n"),
@@ -84,20 +86,24 @@ class CompactTests(unittest.TestCase):
                 config=Config(horizontal="rectangular",vertical="rectangular",
                               newline=newline,leading=leading,trailing=trailing)
                 source=Graph(text,config)
-                output=compile_for(text,config,construction=11)
+                output=compile_for(text,config,construction=self.construction)
                 target=Graph(output,Config(trailing="keep"))
-                self.assertEqual((target.height,target.width),expected_shape(source,11))
+                self.assertEqual((target.height,target.width),expected_shape(source,self.construction))
                 self.assertTrue(compare(source,target).equivalent)
         out=io.StringIO()
-        compiler.compile("하",out,construction=11,newline_out="\r\n")
-        self.assertEqual(out.getvalue().count("\r\n"),15)
+        compiler.compile("하",out,construction=self.construction,newline_out="\r\n")
+        self.assertEqual(out.getvalue().count("\r\n"),self.construction+4)
         self.assertTrue(out.getvalue().endswith("\r\n"))
 
     def test_empty_input_convention(self):
         # The coordinate oracle excludes empty code spaces. The compact
         # compiler emits an inert carrier instead of claiming equivalence.
         for text in ("","\n","\n\n","\r\n\r\n"):
-            output=compact.compile_text(text)
+            output=compact.compile_text(text,construction=self.construction)
             target=Graph(output)
             self.assertIsNone(target.resolve(target.entry)[0])
             self.assertEqual(validate(target),[])
+
+
+class Compact10Tests(CompactTests):
+    construction = 10
