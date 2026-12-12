@@ -99,7 +99,7 @@ def compile(source, out_file, newline_in=(u'\r\n', u'\n', u'\r'),
                     left_over = c < left_end[r]
                     right_over = c >= right_end[r]
                     top_over = r < top_end[c]
-                    bottom_over = r >= bottom_end[c]
+                    bottom_over = r > bottom_end[c]
 
                     # XXX
                     cell_template = nop[1 - top_over + bottom_over][1 - left_over + right_over]
