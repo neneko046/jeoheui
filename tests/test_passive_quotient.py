@@ -37,14 +37,11 @@ class QuotientTests(unittest.TestCase):
 
     @unittest.skipUnless(importlib.util.find_spec("z3"), "optional z3-solver")
     def test_lazy_clause_reparse(self):
-        # The lazy path uses the same symbol declarations on each parser
-        # invocation. Check that a new clause constrains the existing model.
+        # Check the actual incremental API against existing declarations.
         import z3
         q = Quotient(12, (1,3,5), fixed=template.template_default)
         solver = z3.SolverFor("QF_BV")
         solver.from_string(q.encoding())
         self.assertEqual(solver.check(), z3.sat)
-        declarations = "\n".join(s for s in q.lines
-                                 if s.startswith("(declare-fun"))
-        solver.from_string(declarations + "\n(assert (= p0 (_ bv2 4)))")
+        q.add_cycle_constraints(solver, ["(= p0 (_ bv2 4))"])
         self.assertEqual(solver.check(), z3.unsat)

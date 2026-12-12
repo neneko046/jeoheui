@@ -236,6 +236,17 @@ class Quotient:
                     x = x[0]+dr, x[1]+dc
         return clauses
 
+    def add_cycle_constraints(self, solver, clauses):
+        # Parse in a fresh parser, then add ASTs to the existing solver.
+        # Solver.from_string retains declarations on some Z3 versions.
+        import z3
+        declarations = "\n".join(s for s in self.lines
+                                 if s.startswith("(declare-fun"))
+        assertions = "\n".join("(assert " + clause + ")"
+                               for clause in sorted(clauses))
+        solver.add(z3.parse_smt2_string(declarations + "\n" + assertions,
+                                        ctx=solver.ctx))
+
     def solve(self, timeout=20000, seed=0):
         import z3
         solver = z3.SolverFor("QF_BV")
@@ -266,11 +277,7 @@ class Quotient:
             ports, grid, kinds, moves = self.decode(values)
             clauses = self.cycle_clauses(ports, kinds, moves)
             if clauses:
-                # from_string needs declarations for symbols in each parse.
-                declarations = "\n".join(s for s in self.lines
-                                         if s.startswith("(declare-fun"))
-                solver.from_string(declarations + "\n" + "\n".join(
-                    "(assert " + clause + ")" for clause in sorted(clauses)))
+                self.add_cycle_constraints(solver, clauses)
                 continue
             verify(grid, ports)
             for directions in ((0,2), (1,3), (0,1,2,3)):
