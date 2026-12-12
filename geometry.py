@@ -46,11 +46,12 @@ def compile_for(text, config, filler="ㅇ", *, construction=12):
 
 
 def expected_shape(graph, construction=12):
-    if construction not in (10, 11, 12):
-        raise ValueError("construction must be 10, 11 or 12")
-    bh,bw = {10:(4,5), 11:(4,4), 12:(1,1)}[construction]
-    return (construction * graph.height + bh,
-            construction * graph.width + bw)
+    if construction not in ("9x11", 10, 11, 12):
+        raise ValueError("construction must be 9x11, 10, 11 or 12")
+    th,tw,bh,bw = {"9x11":(9,11,4,4), 10:(10,10,4,5),
+                   11:(11,11,4,4), 12:(12,12,1,1)}[construction]
+    return (th * graph.height + bh,
+            tw * graph.width + bw)
 
 
 def check_pair(text, source_config, target_config, *, construction=12):

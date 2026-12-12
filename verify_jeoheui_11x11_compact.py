@@ -2,8 +2,9 @@
 import itertools,random,argparse
 import jeoheui_11x11_compact as m
 parser=argparse.ArgumentParser(description=__doc__)
-parser.add_argument("--construction", type=int, choices=(10,11), default=11)
+parser.add_argument("--construction", type=lambda x: int(x) if x.isdigit() else x, choices=(10,11,"9x11"), default=11)
 construction=parser.parse_args().construction
+th,tw,bh,bw={"9x11":(9,11,4,4),10:(10,10,4,5),11:(11,11,4,4)}[construction]
 MOV={0:(0,1),2:(0,2),4:(0,-1),6:(0,-2),8:(-1,0),12:(-2,0),13:(1,0),17:(2,0)}
 REV={2,3,4,5,6,8,10,12,14,16,17}
 class Graph:
@@ -65,7 +66,7 @@ for h,v,mod in itertools.product((False,True),repeat=3):
  fails=[];bad=0;ok=0
  for s in programs:
   rows=s.split('\n');out=m.compile_text(s,naive_border=mod,nop_pattern=pat(h,v),construction=construction).splitlines();b=Graph(out,True,True,False);a=Graph(rows,h,v,mod);err=compare(a,b)
-  assert len(out)==construction*len(rows)+4 and all(len(row)==construction*max(map(len,rows))+(5 if construction==10 else 4) for row in out)
+  assert len(out)==th*len(rows)+bh and all(len(row)==tw*max(map(len,rows))+bw for row in out)
   if err:fails.append((s,err))
   else:ok+=1
   if b.badwrap:bad+=1

@@ -23,7 +23,7 @@ class CompactTests(unittest.TestCase):
         })
 
     def test_existing_api_default_and_compact(self):
-        for construction, shape in ((12,(13,13)), (11,(15,15)), (10,(14,15))):
+        for construction, shape in ((12,(13,13)), (11,(15,15)), (10,(14,15)), ("9x11",(13,15))):
             output=compile_for("하", Config(), construction=construction)
             g=Graph(output)
             self.assertEqual((g.height,g.width),shape)
@@ -92,7 +92,7 @@ class CompactTests(unittest.TestCase):
                 self.assertTrue(compare(source,target).equivalent)
         out=io.StringIO()
         compiler.compile("하",out,construction=self.construction,newline_out="\r\n")
-        self.assertEqual(out.getvalue().count("\r\n"),self.construction+4)
+        self.assertEqual(out.getvalue().count("\r\n"),expected_shape(Graph("하"),self.construction)[0])
         self.assertTrue(out.getvalue().endswith("\r\n"))
 
     def test_empty_input_convention(self):
@@ -107,3 +107,7 @@ class CompactTests(unittest.TestCase):
 
 class Compact10Tests(CompactTests):
     construction = 10
+
+
+class Compact9x11Tests(CompactTests):
+    construction = "9x11"
