@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 import tempfile
@@ -180,15 +181,17 @@ class CompilerTests(unittest.TestCase):
                 output.read_text(encoding="utf-8"),
                 compile("뷰\n박\nx", construction="12x12"),
             )
+
+    def test_cli_utf8_streams(self) -> None:
+        source = "뷰\n박\nx"
         result = subprocess.run(
-            command + ["-"],
-            input="하",
-            text=True,
-            encoding="utf-8",
+            [sys.executable, "-m", "jeoheui", "-"],
+            input=source.encode("utf-8"),
             capture_output=True,
             check=True,
+            env={**os.environ, "PYTHONIOENCODING": "ascii"},
         )
-        self.assertEqual(result.stdout, compile("하"))
+        self.assertEqual(result.stdout, compile(source).encode("utf-8"))
 
 
 if __name__ == "__main__":

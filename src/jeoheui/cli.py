@@ -36,7 +36,7 @@ def main(argv: list[str] | None = None) -> None:
 
     try:
         source = (
-            sys.stdin.read()
+            sys.stdin.buffer.read().decode("utf-8")
             if args.input == "-"
             else Path(args.input).read_text(encoding="utf-8")
         )
@@ -49,7 +49,7 @@ def main(argv: list[str] | None = None) -> None:
             filler=args.filler,
         )
         if args.output == "-":
-            sys.stdout.write(output)
+            sys.stdout.buffer.write(output.encode("utf-8"))
         else:
             Path(args.output).write_text(output, encoding="utf-8")
     except (OSError, ValueError) as exc:
