@@ -63,10 +63,9 @@ class CompilerTests(unittest.TestCase):
             ("유", "non-unit wrap"),
             ("박하", "consecutive operations"),
         ]
-        for source, reason in cases:
-            with self.subTest(source=source):
-                with self.assertRaisesRegex(AssertionError, reason):
-                    self.assert_output_grid(Graph(source))
+        for src, reason in cases:
+            with self.subTest(src=src), self.assertRaisesRegex(AssertionError, reason):
+                self.assert_output_grid(Graph(src))
 
     def test_9x9_tile_ports(self) -> None:
         directions = ((1, 0), (0, 1), (-1, 0), (0, -1))

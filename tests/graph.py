@@ -214,18 +214,25 @@ def compare(source: Graph, target: Graph) -> Comparison:
             continue
         seen.add((s, t))
 
-        def fail(reason: str) -> Comparison:
-            return Comparison(False, reason, history, s, t, sp, tp)
-
         if s is None or t is None:
             if s != t:
-                return fail("silent divergence mismatch")
+                return Comparison(
+                    False, "silent divergence mismatch", history, s, t, sp, tp
+                )
             continue
         a, b = source.nodes[s], target.nodes[t]
         if a.label != b.label:
-            return fail("instruction mismatch: %r != %r" % (a.label, b.label))
+            return Comparison(
+                False,
+                f"instruction mismatch: {a.label!r} != {b.label!r}",
+                history,
+                s,
+                t,
+                sp,
+                tp,
+            )
         if a.edges.keys() != b.edges.keys():
-            return fail("branch outcome mismatch")
+            return Comparison(False, "branch outcome mismatch", history, s, t, sp, tp)
         for outcome in a.edges:
             pending.append(
                 (a.edges[outcome].target, b.edges[outcome].target, history + (outcome,))
