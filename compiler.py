@@ -15,7 +15,17 @@ def compile(source, out_file, newline_in=(u'\r\n', u'\n', u'\r'),
                 ('nop_ignored_h', 'nop', 'nop_ignored_h'),
                 ('nop_ignored', 'nop_ignored_v', 'nop_ignored'),
             ), remove_trailing_newline=True,
-            remove_leading_newline=False):
+            remove_leading_newline=False, construction=12):
+    if construction == 9:
+        from compact import compile as compile_compact
+        return compile_compact(
+            source, out_file, newline_in=newline_in,
+            naive_border=naive_border, nop_character=nop_character,
+            newline_out=newline_out, nop_pattern=nop_pattern,
+            remove_trailing_newline=remove_trailing_newline,
+            remove_leading_newline=remove_leading_newline)
+    if construction != 12:
+        raise ValueError("construction must be 9 or 12")
     re_splitlines = re.compile(u'|'.join(
         re.escape(s)
         for s in reversed(sorted(newline_in, key=len))
@@ -99,7 +109,7 @@ def compile(source, out_file, newline_in=(u'\r\n', u'\n', u'\r'),
                     left_over = c < left_end[r]
                     right_over = c >= right_end[r]
                     top_over = r < top_end[c]
-                    bottom_over = r >= bottom_end[c]
+                    bottom_over = r > bottom_end[c]
 
                     # XXX
                     cell_template = nop[1 - top_over + bottom_over][1 - left_over + right_over]
@@ -122,13 +132,19 @@ def compile(source, out_file, newline_in=(u'\r\n', u'\n', u'\r'),
             out_file.write(newline_out)
 
 
-def main(filename_in, filename_out):
+def main(filename_in, filename_out, construction=12):
     with io.open(filename_in, 'r', encoding='utf-8', newline=u'') as file_in:
         source = file_in.read()
 
     with io.open(filename_out, 'w', encoding='utf-8', newline=u'') as file_out:
-        compile(source, file_out)
+        compile(source, file_out, construction=construction)
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:])
+    import argparse
+    parser = argparse.ArgumentParser(description="Normalize Aheui spatially")
+    parser.add_argument("input")
+    parser.add_argument("output")
+    parser.add_argument("--construction", type=int, choices=(9, 12), default=12)
+    args = parser.parse_args()
+    main(args.input, args.output, args.construction)
