@@ -5,13 +5,13 @@ import sys
 from pathlib import Path
 
 from . import normalize
-from ._types import Horizontal, Overshoot, TileSize, Vertical
+from ._types import Construction, Horizontal, Overshoot, Vertical
 
 
 class Arguments(argparse.Namespace):
     input: str
     output: str
-    tile_size: TileSize
+    construction: Construction
     horizontal: Horizontal
     vertical: Vertical
     overshoot: Overshoot
@@ -24,7 +24,9 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "output", nargs="?", default="-", help="output file (default: stdout)"
     )
-    parser.add_argument("--tile-size", type=int, choices=(9, 12), default=9)
+    parser.add_argument(
+        "--construction", choices=("compact", "original"), default="compact"
+    )
     parser.add_argument("--horizontal", choices=("row", "rectangular"), default="row")
     parser.add_argument(
         "--vertical", choices=("column", "rectangular"), default="column"
@@ -42,7 +44,7 @@ def main(argv: list[str] | None = None) -> None:
         )
         output = normalize(
             source,
-            tile_size=args.tile_size,
+            construction=args.construction,
             horizontal=args.horizontal,
             vertical=args.vertical,
             overshoot=args.overshoot,

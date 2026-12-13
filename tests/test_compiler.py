@@ -9,10 +9,12 @@ from pathlib import Path
 
 from graph import ABSOLUTE, NOP, Config, Graph, compare, decompose
 
-from jeoheui import TileSize, normalize, template9, template12
+from jeoheui import Construction, normalize, template9, template12
 
-TILE_SIZES: tuple[TileSize, ...] = (9, 12)
-CONSTRUCTIONS: tuple[tuple[TileSize, int], ...] = ((12, 1), (9, 4))
+CONSTRUCTIONS: dict[Construction, tuple[int, int]] = {
+    "original": (12, 1),
+    "compact": (9, 4),
+}
 
 
 class CompilerTests(unittest.TestCase):
@@ -162,11 +164,11 @@ class CompilerTests(unittest.TestCase):
             )
 
     def test_bottom_comment(self) -> None:
-        rows = normalize("x", tile_size=12).splitlines()
+        rows = normalize("x", construction="original").splitlines()
         self.assertEqual([row[1:] for row in rows[1:]], template12.template_nop)
 
     def test_default(self) -> None:
-        self.assertEqual(normalize("하"), normalize("하", tile_size=9))
+        self.assertEqual(normalize("하"), normalize("하", construction="compact"))
 
     def test_geometry(self) -> None:
         fixtures = [
@@ -196,13 +198,15 @@ class CompilerTests(unittest.TestCase):
                 vertical="rectangular" if v else "column",
                 overshoot="modulo" if modulo else "edge",
             )
-            for size, guard in CONSTRUCTIONS:
+            for construction, (size, guard) in CONSTRUCTIONS.items():
                 for source in fixtures:
-                    with self.subTest(size=size, config=config, source=source):
+                    with self.subTest(
+                        construction=construction, config=config, source=source
+                    ):
                         expected = Graph(source, config)
                         output = normalize(
                             source,
-                            tile_size=size,
+                            construction=construction,
                             horizontal=config.horizontal,
                             vertical=config.vertical,
                             overshoot=config.overshoot,
@@ -223,9 +227,9 @@ class CompilerTests(unittest.TestCase):
 
     def test_filler(self) -> None:
         source = "뷰\n박\nx"
-        for size in TILE_SIZES:
+        for construction in CONSTRUCTIONS:
             expected = Graph(source)
-            default = normalize(source, tile_size=size)
+            default = normalize(source, construction=construction)
             mask = {
                 (r, c)
                 for r, row in enumerate(default.splitlines())
@@ -234,14 +238,14 @@ class CompilerTests(unittest.TestCase):
             }
             self.assertTrue(mask)
             for filler in ("하", "아", "x"):
-                output = normalize(source, tile_size=size, filler=filler)
+                output = normalize(source, construction=construction, filler=filler)
                 target = Graph(output)
                 self.assert_output_grid(target, filler_mask=mask)
                 self.assertTrue(compare(expected, target).equivalent)
 
     def test_empty(self) -> None:
-        for size, source in product(TILE_SIZES, ("", "\n", "\n\n")):
-            graph = Graph(normalize(source, tile_size=size))
+        for construction, source in product(CONSTRUCTIONS, ("", "\n", "\n\n")):
+            graph = Graph(normalize(source, construction=construction))
             self.assert_output_grid(graph)
             self.assertIsNone(graph.resolve(graph.entry)[0])
 
@@ -257,10 +261,12 @@ class CompilerTests(unittest.TestCase):
             output = Path(directory) / "output.aheui"
             source.write_text("뷰\n박\nx", encoding="utf-8")
             subprocess.run(
-                command + [str(source), str(output), "--tile-size", "12"], check=True
+                command + [str(source), str(output), "--construction", "original"],
+                check=True,
             )
             self.assertEqual(
-                output.read_text(encoding="utf-8"), normalize("뷰\n박\nx", tile_size=12)
+                output.read_text(encoding="utf-8"),
+                normalize("뷰\n박\nx", construction="original"),
             )
         result = subprocess.run(
             command + ["-"],

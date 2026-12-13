@@ -1,4 +1,4 @@
-from ._types import Horizontal, Overshoot, TileSize, Vertical
+from ._types import Construction, Horizontal, Overshoot, Vertical
 from .compiler import normalize
 
-__all__ = ["Horizontal", "Overshoot", "TileSize", "Vertical", "normalize"]
+__all__ = ["Construction", "Horizontal", "Overshoot", "Vertical", "normalize"]
