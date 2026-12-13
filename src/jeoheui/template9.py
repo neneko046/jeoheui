@@ -27,12 +27,15 @@ _absolute_core = [
     "ㅇㅇ오ㅇㅇㅇ요ㅇㅇ",
 ]
 
-_moves = dict(zip("아야어여오요우유",
-                  ((0, 1), (0, 2), (0, -1), (0, -2),
-                   (-1, 0), (-2, 0), (1, 0), (2, 0))))
+_moves = dict(
+    zip(
+        "아야어여오요우유",
+        ((0, 1), (0, 2), (0, -1), (0, -2), (-1, 0), (-2, 0), (1, 0), (2, 0)),
+    )
+)
 
 
-def _absolute_pair(operation, down, up):
+def _absolute_pair(operation: str, down: str, up: str) -> tuple[list[str], list[str]]:
     grid = [list(row) for row in _absolute_core]
     for r, path in ((5, down), (3, up)):
         c = 2
@@ -54,8 +57,9 @@ template_a, template_eo = _absolute_pair("추", "여요아야요야야야", "요
 template_ya, template_yeo = _absolute_pair("초", "여여", "아야야우유유아오야")
 
 # A counted no-op has the same normal routes as a passive operation.
-template_nop = [row.translate(str.maketrans("차처초추", "아어오우"))
-                for row in template_default]
+template_nop = [
+    row.translate(str.maketrans("차처초추", "아어오우")) for row in template_default
+]
 template_nop[0] = template_nop[0][:5] + "ㅇ요ㅇㅇ"  # Reverse-only cells.
 
 template_nop_ignored = [
@@ -94,7 +98,8 @@ template_nop_ignored_v = [
     "ㅇ우요아유요어ㅇㅇ",
 ]
 
-def _reflect(positions):
+
+def _reflect(positions: tuple[tuple[int, int], ...]) -> list[str]:
     grid = [list(row) for row in template_default]
     reverse = str.maketrans("차처초추", "처차추초")
     for r, c in positions:
@@ -198,12 +203,13 @@ border_right_naive = [
 ]
 
 
-def borders(width, overshoot):
+def borders(
+    width: int, overshoot: str
+) -> tuple[list[str], list[str], list[str], list[str]]:
     if overshoot == "modulo":
         repeat, left, right = border_repeat_naive, border_left_naive, border_right_naive
     else:
         repeat, left, right = border_repeat, border_left, border_right
 
-    horizontal = [a + b * width + "ㅇㅇ"
-                  for a, b in zip(border_prefix, repeat)]
+    horizontal = [a + b * width + "ㅇㅇ" for a, b in zip(border_prefix, repeat)]
     return horizontal[:2], horizontal[2:], left, right

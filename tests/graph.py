@@ -3,12 +3,23 @@
 The graph abstracts storage values, not instruction identities. It explores
 both possible outcomes of every potentially reversing instruction.
 """
-from dataclasses import dataclass
-from collections import deque
-import re
 
-ABSOLUTE = {0: (0, 1), 2: (0, 2), 4: (0, -1), 6: (0, -2),
-            8: (-1, 0), 12: (-2, 0), 13: (1, 0), 17: (2, 0)}
+from __future__ import annotations
+
+import re
+from collections import deque
+from dataclasses import dataclass
+
+ABSOLUTE = {
+    0: (0, 1),
+    2: (0, 2),
+    4: (0, -1),
+    6: (0, -2),
+    8: (-1, 0),
+    12: (-2, 0),
+    13: (1, 0),
+    17: (2, 0),
+}
 REVERSIBLE = frozenset((2, 3, 4, 5, 6, 8, 10, 12, 14, 16, 17))
 NOP, HALT = 11, 18
 
@@ -23,7 +34,7 @@ class Config:
     trailing: str = "one"  # keep / one / all
     leading: str = "keep"
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         for value, choices in (
             (self.horizontal, ("row", "rectangular")),
             (self.vertical, ("column", "rectangular")),
@@ -36,9 +47,8 @@ class Config:
                 raise ValueError("Invalid policy: " + value)
 
 
-def parse(text, config=Config()):
-    patterns = {"universal": r"\r\n|\n|\r", "lf": r"\n",
-                "crlf": r"\r?\n"}
+def parse(text: str, config: Config = Config()) -> tuple[str, ...]:
+    patterns = {"universal": r"\r\n|\n|\r", "lf": r"\n", "crlf": r"\r?\n"}
     rows = re.split(patterns[config.newline], text)
     for end, mode in ((-1, config.trailing), (0, config.leading)):
         while rows and rows[end] == "" and mode != "keep":
@@ -50,7 +60,7 @@ def parse(text, config=Config()):
     return tuple(rows)
 
 
-def decompose(ch):
+def decompose(ch: str | None) -> tuple[int, int, int] | None:
     if ch is None or not 0xAC00 <= ord(ch) <= 0xD7A3:
         return None
     n = ord(ch) - 0xAC00
@@ -68,18 +78,18 @@ class State:
 @dataclass(frozen=True)
 class Edge:
     target: State
-    delta: tuple
+    delta: tuple[int, int]
     wrapped: bool
 
 
 @dataclass
 class Node:
-    char: object
-    instruction: object  # (initial, vowel, final) or None
-    edges: dict
+    char: str | None
+    instruction: tuple[int, int, int] | None
+    edges: dict[str, Edge]
 
     @property
-    def label(self):
+    def label(self) -> tuple[int, int] | None:
         if self.instruction is None or self.instruction[0] == NOP:
             return None
         initial, _, final = self.instruction
@@ -89,24 +99,24 @@ class Node:
 
 
 class Graph:
-    def __init__(self, text, config=Config()):
+    def __init__(self, text: str, config: Config = Config()) -> None:
         self.config = config
         self.rows = parse(text, config)
         self.height = len(self.rows)
         self.width = max(map(len, self.rows))
         self.entry = State(0, 0, 1, 0)
-        self.nodes = {}
-        self._columns = []
+        self.nodes: dict[State, Node] = {}
+        self._columns: list[tuple[int, int]] = []
         for c in range(self.width):
             existing = [r for r, row in enumerate(self.rows) if c < len(row)]
             self._columns.append((existing[0], existing[-1]))
         self._build()
 
-    def char_at(self, s):
+    def char_at(self, s: State) -> str | None:
         row = self.rows[s.row]
         return row[s.col] if s.col < len(row) else None
 
-    def move(self, s, dr, dc):
+    def move(self, s: State, dr: int, dc: int) -> Edge:
         # Missing cells within an extent are virtual comments. Empty rows
         # have a rectangular fallback; this is an explicit model convention.
         if dc:
@@ -129,7 +139,7 @@ class Graph:
         t = State(s.row, value, dr, dc) if dc else State(value, s.col, dr, dc)
         return Edge(t, (dr, dc), wrapped)
 
-    def node(self, s):
+    def node(self, s: State) -> Node:
         ch = self.char_at(s)
         ins = decompose(ch)
         dr, dc = s.dr, s.dc
@@ -150,7 +160,7 @@ class Graph:
             edges["reverse"] = self.move(s, -dr, -dc)
         return Node(ch, ins, edges)
 
-    def _build(self):
+    def _build(self) -> None:
         pending = [self.entry]
         while pending:
             s = pending.pop()
@@ -159,9 +169,10 @@ class Graph:
             node = self.nodes[s] = self.node(s)
             pending.extend(e.target for e in node.edges.values())
 
-    def resolve(self, s):
+    def resolve(self, s: State) -> tuple[State | None, tuple[State, ...]]:
         """Return (observable state or None for divergence, silent path)."""
-        seen, path = set(), []
+        seen: set[State] = set()
+        path: list[State] = []
         while self.nodes[s].label is None:
             if s in seen:
                 return None, tuple(path + [s])
@@ -175,14 +186,14 @@ class Graph:
 class Comparison:
     equivalent: bool
     reason: str = ""
-    outcomes: tuple = ()
-    source_state: object = None
-    target_state: object = None
-    source_path: tuple = ()
-    target_path: tuple = ()
+    outcomes: tuple[str, ...] = ()
+    source_state: State | None = None
+    target_state: State | None = None
+    source_path: tuple[State, ...] = ()
+    target_path: tuple[State, ...] = ()
 
 
-def compare(source, target):
+def compare(source: Graph, target: Graph) -> Comparison:
     """Divergence-sensitive comparison after contracting inert paths.
 
     BFS returns a shortest abstract distinguishing branch sequence.
@@ -190,17 +201,21 @@ def compare(source, target):
     A pass is sufficient under shared computational semantics; a failure
     is not necessarily a concrete behavioral counterexample.
     """
-    pending = deque([(source.entry, target.entry, ())])
-    seen = set()
+    pending: deque[tuple[State, State, tuple[str, ...]]] = deque(
+        [(source.entry, target.entry, ())]
+    )
+    seen: set[tuple[State | None, State | None]] = set()
     while pending:
-        s, t, history = pending.popleft()
-        s, sp = source.resolve(s)
-        t, tp = target.resolve(t)
+        source_entry, target_entry, history = pending.popleft()
+        s, sp = source.resolve(source_entry)
+        t, tp = target.resolve(target_entry)
         if (s, t) in seen:
             continue
         seen.add((s, t))
-        def fail(reason):
+
+        def fail(reason: str) -> Comparison:
             return Comparison(False, reason, history, s, t, sp, tp)
+
         if s is None or t is None:
             if s != t:
                 return fail("silent divergence mismatch")
@@ -211,6 +226,7 @@ def compare(source, target):
         if a.edges.keys() != b.edges.keys():
             return fail("branch outcome mismatch")
         for outcome in a.edges:
-            pending.append((a.edges[outcome].target,
-                            b.edges[outcome].target, history + (outcome,)))
+            pending.append(
+                (a.edges[outcome].target, b.edges[outcome].target, history + (outcome,))
+            )
     return Comparison(True)

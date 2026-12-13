@@ -1,10 +1,10 @@
 """Build the original 12x12 templates from rotated 6x6 quadrants."""
 
-def _rotate(grid, turns=1):
-    mapping = (13, 1, 17, 3, 8, 5, 12, 7, 0, 9, 10,
-               11, 2, 4, 14, 15, 16, 6, 20, 19, 18)
 
-    def rotate_char(char):
+def _rotate(grid: list[str], turns: int = 1) -> list[str]:
+    mapping = (13, 1, 17, 3, 8, 5, 12, 7, 0, 9, 10, 11, 2, 4, 14, 15, 16, 6, 20, 19, 18)
+
+    def rotate_char(char: str) -> str:
         code = ord(char)
         if 0xAC00 <= code <= 0xD7A3:
             vowel = (code - 0xAC00) // 28 % 21
@@ -12,16 +12,15 @@ def _rotate(grid, turns=1):
         return char
 
     for _ in range(turns):
-        grid = ["".join(map(rotate_char, column))
-                for column in zip(*grid[::-1])]
+        grid = ["".join(map(rotate_char, column)) for column in zip(*grid[::-1])]
     return grid
 
 
-def _join(left, right):
+def _join(left: list[str], right: list[str]) -> list[str]:
     return [a + b for a, b in zip(left, right)]
 
 
-def _combine(*parts):
+def _combine(*parts: list[str]) -> list[str]:
     a, b, c, d = (_rotate(part, i) for i, part in enumerate(parts))
     return _join(a, b) + _join(d, c)
 
@@ -132,7 +131,9 @@ template_border_top_naive = _join(border_naive, _rotate(border_naive, 2))
 template_border_left_naive = _rotate(template_border_top_naive)
 
 
-def borders(width, overshoot):
+def borders(
+    width: int, overshoot: str
+) -> tuple[list[str], list[str], list[str], list[str]]:
     if overshoot == "modulo":
         top, left = template_border_top_naive, template_border_left_naive
     else:

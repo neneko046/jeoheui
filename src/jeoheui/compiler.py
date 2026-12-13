@@ -3,9 +3,15 @@
 from . import template12, template9
 
 
-def normalize(source: str, *, tile_size: int = 9,
-              horizontal: str = "row", vertical: str = "column",
-              overshoot: str = "edge", filler: str = "ㅇ") -> str:
+def normalize(
+    source: str,
+    *,
+    tile_size: int = 9,
+    horizontal: str = "row",
+    vertical: str = "column",
+    overshoot: str = "edge",
+    filler: str = "ㅇ",
+) -> str:
     """Normalize Aheui source using the selected source grid semantics.
 
     Horizontal bounds are row-local or rectangular; vertical bounds are
@@ -24,7 +30,9 @@ def normalize(source: str, *, tile_size: int = 9,
         raise ValueError("filler must be one non-newline character")
 
     templates = template9 if tile_size == 9 else template12
-    rows = source.replace("\r\n", "\n").replace("\r", "\n").removesuffix("\n").split("\n")
+    rows = (
+        source.replace("\r\n", "\n").replace("\r", "\n").removesuffix("\n").split("\n")
+    )
     width = max(map(len, rows))
     empty = width == 0
     width = max(1, width)
@@ -45,28 +53,34 @@ def normalize(source: str, *, tile_size: int = 9,
     output = [row.translate(marker) for row in border_top]
 
     for r, row in enumerate(rows):
-        tiles = []
+        tiles: list[list[str]] = []
         for c in range(width):
             if c < len(row) and 0xAC00 <= ord(row[c]) <= 0xD7A3:
                 code = ord(row[c])
                 vowel = (code - 0xAC00) // 28 % 21
                 consonants = code - vowel * 28
                 translation = dict(marker)
-                translation.update({
-                    ord("차"): consonants,
-                    ord("처"): consonants + 4 * 28,
-                    ord("초"): consonants + 8 * 28,
-                    ord("추"): consonants + 13 * 28,
-                })
+                translation.update(
+                    {
+                        ord("차"): consonants,
+                        ord("처"): consonants + 4 * 28,
+                        ord("초"): consonants + 8 * 28,
+                        ord("추"): consonants + 13 * 28,
+                    }
+                )
                 tile = templates.hangul_templates[vowel]
             else:
                 translation = marker
                 counted_h = not empty and (horizontal == "rectangular" or c < len(row))
-                counted_v = not empty and (vertical == "rectangular" or top[c] <= r <= bottom[c])
+                counted_v = not empty and (
+                    vertical == "rectangular" or top[c] <= r <= bottom[c]
+                )
                 tile = padding[counted_h, counted_v]
             tiles.append([line.translate(translation) for line in tile])
         for i, parts in enumerate(zip(*tiles)):
-            output.append(left[i].translate(marker) + "".join(parts) + right[i].translate(marker))
+            output.append(
+                left[i].translate(marker) + "".join(parts) + right[i].translate(marker)
+            )
 
     output.extend(row.translate(marker) for row in border_bottom)
     return "\n".join(output) + "\n"

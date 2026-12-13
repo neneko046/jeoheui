@@ -1,4 +1,5 @@
-# coding: utf-8
+from __future__ import annotations
+
 import subprocess
 import sys
 import tempfile
@@ -6,13 +7,18 @@ import unittest
 from itertools import product
 from pathlib import Path
 
-from jeoheui import normalize
-from jeoheui import template9, template12
 from graph import ABSOLUTE, NOP, Config, Graph, compare, decompose
+
+from jeoheui import normalize, template9, template12
 
 
 class CompilerTests(unittest.TestCase):
-    def assert_output_grid(self, graph, shape=None, filler_mask=None):
+    def assert_output_grid(
+        self,
+        graph: Graph,
+        shape: tuple[int, int] | None = None,
+        filler_mask: set[tuple[int, int]] | None = None,
+    ) -> None:
         self.assertTrue(all(len(row) == graph.width for row in graph.rows),
                         "output must be rectangular")
         if shape is not None:
@@ -23,6 +29,7 @@ class CompilerTests(unittest.TestCase):
                 self.assertNotIn((state.row, state.col), filler_mask,
                                  ("reachable filler", state))
             self.assertIsNotNone(node.instruction, ("executed comment", state))
+            assert node.instruction is not None
             initial, vowel, _ = node.instruction
             self.assertIn(vowel, ABSOLUTE, ("implicit direction", state))
             if initial != NOP:
@@ -36,7 +43,7 @@ class CompilerTests(unittest.TestCase):
                     self.assertIsNone(graph.nodes[edge.target].label,
                                       ("consecutive operations", state))
 
-    def test_invalid_output_grids(self):
+    def test_invalid_output_grids(self) -> None:
         cases = [
             ("하\n하하", "rectangular"),
             ("ㅇ", "reachable filler"),
@@ -51,17 +58,17 @@ class CompilerTests(unittest.TestCase):
                 with self.assertRaisesRegex(AssertionError, reason):
                     self.assert_output_grid(Graph(source))
 
-    def test_compact_tile_ports(self):
+    def test_compact_tile_ports(self) -> None:
         directions = ((1, 0), (0, 1), (-1, 0), (0, -1))
         lanes = ((1, 4), (1, 7), (2, 6), (1, 5))
 
-        def entry(direction, phase):
+        def entry(direction: int, phase: int) -> tuple[int, int]:
             lane = lanes[direction][phase != 0]
             depth = int(phase == 2)
             return ((depth, lane), (lane, depth),
                     (8-depth, lane), (lane, 8-depth))[direction]
 
-        cases = [
+        cases: list[tuple[list[str], int | None, int | None, tuple[int, ...] | None]] = [
             (tile, direction, phase, None)
             for direction, pair in enumerate((
                 (template9.template_u, template9.template_yu),
@@ -77,19 +84,22 @@ class CompilerTests(unittest.TestCase):
             (template9.template_nop_ignored, (0, 1, 2, 3)),
         ))
         for tile, forced, speed, ignored in cases:
-            reached = set()
+            reached: set[tuple[int, int]] = set()
             for direction, phase in product(range(4), range(3)):
                 executes = forced is not None and phase != 2
                 for reverse in ((False, True) if executes else (False,)):
                     with self.subTest(forced=forced, speed=speed, ignored=ignored,
                                       direction=direction, phase=phase, reverse=reverse):
                         r, c = entry(direction, phase)
-                        seen, operations = set(), 0
+                        seen: set[tuple[int, int]] = set()
+                        operations = 0
+                        dr, dc = 0, 0
                         while 0 <= r < 9 and 0 <= c < 9:
                             self.assertNotIn((r, c), seen)
                             seen.add((r, c))
                             ins = decompose(tile[r][c])
                             self.assertIsNotNone(ins)
+                            assert ins is not None
                             initial, vowel, _ = ins
                             dr, dc = ABSOLUTE[vowel]
                             if initial != NOP:
@@ -99,12 +109,17 @@ class CompilerTests(unittest.TestCase):
                                     dr, dc = -dr, -dc
                             r, c = r + dr, c + dc
                         reached.update(seen)
-                        out_direction = ((forced + 2*reverse) % 4
-                                         if executes else direction)
-                        out_phase = (speed if executes else
-                                     3-phase if phase and
-                                     (ignored is None or direction not in ignored)
-                                     else phase)
+                        if executes:
+                            assert forced is not None and speed is not None
+                            out_direction = (forced + 2 * reverse) % 4
+                            out_phase = speed
+                        else:
+                            out_direction = direction
+                            out_phase = (
+                                3 - phase
+                                if phase and (ignored is None or direction not in ignored)
+                                else phase
+                            )
                         er, ec = entry(out_direction, out_phase)
                         vr, vc = directions[out_direction]
                         self.assertEqual((r, c), (er+9*vr, ec+9*vc))
@@ -115,14 +130,14 @@ class CompilerTests(unittest.TestCase):
             self.assertEqual(reached, {(r, c) for r, row in enumerate(tile)
                                        for c, char in enumerate(row) if char != "ㅇ"})
 
-    def test_bottom_comment(self):
+    def test_bottom_comment(self) -> None:
         rows = normalize("x", tile_size=12).splitlines()
         self.assertEqual([row[1:] for row in rows[1:]], template12.template_nop)
 
-    def test_default(self):
+    def test_default(self) -> None:
         self.assertEqual(normalize("하"), normalize("하", tile_size=9))
 
-    def test_geometry(self):
+    def test_geometry(self) -> None:
         fixtures = ["하", "x", "뷰\n박\nx", "\n뷰하", "유\n\n하",
                     "뱌x차\n차\nx야하아\n우x", "아차야\n하",
                     "아우\n차\n하희", "아빠\nx\n하하\nx"]
@@ -152,7 +167,7 @@ class CompilerTests(unittest.TestCase):
                         result = compare(expected, target)
                         self.assertTrue(result.equivalent, result)
 
-    def test_filler(self):
+    def test_filler(self) -> None:
         source = "뷰\n박\nx"
         for size in (9, 12):
             expected = Graph(source)
@@ -166,18 +181,18 @@ class CompilerTests(unittest.TestCase):
                 self.assert_output_grid(target, filler_mask=mask)
                 self.assertTrue(compare(expected, target).equivalent)
 
-    def test_empty(self):
+    def test_empty(self) -> None:
         for size, source in product((9, 12), ("", "\n", "\n\n")):
             graph = Graph(normalize(source, tile_size=size))
             self.assert_output_grid(graph)
             self.assertIsNone(graph.resolve(graph.entry)[0])
 
-    def test_newlines(self):
+    def test_newlines(self) -> None:
         expected = normalize("뷰\n박\nx")
         for source in ("뷰\n박\nx\n", "뷰\r\n박\r\nx\r\n", "뷰\r박\rx\r"):
             self.assertEqual(normalize(source), expected)
 
-    def test_cli(self):
+    def test_cli(self) -> None:
         command = [sys.executable, "-m", "jeoheui"]
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "input.aheui"
