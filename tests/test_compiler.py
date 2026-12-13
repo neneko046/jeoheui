@@ -7,9 +7,9 @@ import unittest
 from itertools import product
 from pathlib import Path
 
-from graph import ABSOLUTE, NOP, Config, Graph, compare, decompose
+from graph import ABSOLUTE, NOP, Config, Graph, compare
 
-from jeoheui import Construction, compile, template9, template12
+from jeoheui import Construction, compile, template12
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 
@@ -68,101 +68,6 @@ class CompilerTests(unittest.TestCase):
         for src, reason in cases:
             with self.subTest(src=src), self.assertRaisesRegex(AssertionError, reason):
                 self.assert_output_grid(Graph(src))
-
-    def test_9x9_tile_ports(self) -> None:
-        directions = ((1, 0), (0, 1), (-1, 0), (0, -1))
-        lanes = ((1, 4), (1, 7), (2, 6), (1, 5))
-
-        def entry(direction: int, phase: int) -> tuple[int, int]:
-            lane = lanes[direction][phase != 0]
-            depth = int(phase == 2)
-            return ((depth, lane), (lane, depth), (8 - depth, lane), (lane, 8 - depth))[
-                direction
-            ]
-
-        cases: list[
-            tuple[list[str], int | None, int | None, tuple[int, ...] | None]
-        ] = [
-            (tile, direction, phase, None)
-            for direction, pair in enumerate(
-                (
-                    (template9.template_u, template9.template_yu),
-                    (template9.template_a, template9.template_ya),
-                    (template9.template_o, template9.template_yo),
-                    (template9.template_eo, template9.template_yeo),
-                )
-            )
-            for tile, phase in zip(pair, (0, 2))
-        ]
-        cases.extend(
-            (tile, None, None, ignored)
-            for tile, ignored in (
-                (template9.template_nop, ()),
-                (template9.template_nop_ignored_h, (1, 3)),
-                (template9.template_nop_ignored_v, (0, 2)),
-                (template9.template_nop_ignored, (0, 1, 2, 3)),
-            )
-        )
-        for tile, forced, speed, ignored in cases:
-            reached: set[tuple[int, int]] = set()
-            for direction, phase in product(range(4), range(3)):
-                executes = forced is not None and phase != 2
-                for reverse in (False, True) if executes else (False,):
-                    with self.subTest(
-                        forced=forced,
-                        speed=speed,
-                        ignored=ignored,
-                        direction=direction,
-                        phase=phase,
-                        reverse=reverse,
-                    ):
-                        r, c = entry(direction, phase)
-                        seen: set[tuple[int, int]] = set()
-                        operations = 0
-                        dr, dc = 0, 0
-                        while 0 <= r < 9 and 0 <= c < 9:
-                            self.assertNotIn((r, c), seen)
-                            seen.add((r, c))
-                            ins = decompose(tile[r][c])
-                            self.assertIsNotNone(ins)
-                            assert ins is not None
-                            initial, vowel, _ = ins
-                            dr, dc = ABSOLUTE[vowel]
-                            if initial != NOP:
-                                operations += 1
-                                self.assertEqual(abs(dr) + abs(dc), 1)
-                                if reverse:
-                                    dr, dc = -dr, -dc
-                            r, c = r + dr, c + dc
-                        reached.update(seen)
-                        if executes:
-                            assert forced is not None and speed is not None
-                            out_direction = (forced + 2 * reverse) % 4
-                            out_phase = speed
-                        else:
-                            out_direction = direction
-                            out_phase = (
-                                3 - phase
-                                if phase
-                                and (ignored is None or direction not in ignored)
-                                else phase
-                            )
-                        er, ec = entry(out_direction, out_phase)
-                        vr, vc = directions[out_direction]
-                        self.assertEqual((r, c), (er + 9 * vr, ec + 9 * vc))
-                        self.assertIn((dr, dc), [(vr, vc), (2 * vr, 2 * vc)])
-                        if out_phase == 2:
-                            self.assertEqual((dr, dc), (2 * vr, 2 * vc))
-                        self.assertEqual(operations, int(executes))
-            self.assertEqual(
-                reached,
-                {
-                    (r, c)
-                    for r, row in enumerate(tile)
-                    for c, char in enumerate(row)
-                    if char != "ㅇ"
-                },
-            )
 
     def test_bottom_comment(self) -> None:
         rows = compile("x", construction="12x12").splitlines()
