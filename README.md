@@ -12,3 +12,5 @@ import jeoheui
 
 output = jeoheui.compile(source)
 ```
+
+See [examples](examples/) for the output of both constructions.

@@ -11,6 +11,8 @@ from graph import ABSOLUTE, NOP, Config, Graph, compare, decompose
 
 from jeoheui import Construction, compile, template9, template12
 
+EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
+
 CONSTRUCTIONS: dict[Construction, tuple[int, int]] = {
     "12x12": (12, 1),
     "9x9": (9, 4),
@@ -169,6 +171,16 @@ class CompilerTests(unittest.TestCase):
     def test_default(self) -> None:
         self.assertEqual(compile("하"), compile("하", construction="9x9"))
 
+    def test_examples(self) -> None:
+        source = (EXAMPLES / "hello.aheui").read_text(encoding="utf-8")
+        for construction in CONSTRUCTIONS:
+            with self.subTest(construction=construction):
+                expected = EXAMPLES / f"hello.{construction}.aheui"
+                self.assertEqual(
+                    expected.read_text(encoding="utf-8"),
+                    compile(source, construction=construction),
+                )
+
     def test_geometry(self) -> None:
         fixtures = [
             "하",
@@ -186,11 +198,7 @@ class CompilerTests(unittest.TestCase):
         )
         for a, b in product("아야우유희차박x", repeat=2):
             fixtures.extend((a + b, a + "\n" + b))
-        fixtures.append(
-            (Path(__file__).resolve().parents[1] / "hello.in.aheui").read_text(
-                encoding="utf-8"
-            )
-        )
+        fixtures.append((EXAMPLES / "hello.aheui").read_text(encoding="utf-8"))
         for h, v, modulo in product((False, True), repeat=3):
             config = Config(
                 horizontal="rectangular" if h else "row",
