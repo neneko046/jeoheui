@@ -13,5 +13,5 @@ dependencies = []
 [project.scripts]
 jeoheui = "jeoheui.cli:main"
 
-[tool.setuptools]
-packages = ["jeoheui"]
+[tool.setuptools.packages.find]
+where = ["src"]
