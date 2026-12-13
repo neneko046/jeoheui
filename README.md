@@ -1,4 +1,4 @@
-# Jeoheui (저희)
+# Jeoheui
 
 Jeoheui translates Aheui programs into Aheui programs with explicit control flow, avoiding differences in how interpreters handle grid boundaries.
 
