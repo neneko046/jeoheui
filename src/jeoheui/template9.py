@@ -132,12 +132,8 @@ hangul_templates = [
     template_i,
 ]
 
-border_first = [
-    "야ㅇ아우오ㅇ유ㅇ오ㅇㅇ",
-    "ㅇㅇㅇ우오ㅇㅇㅇ오ㅇㅇ",
-    "ㅇㅇㅇ우ㅇㅇ우ㅇㅇㅇㅇ",
-    "ㅇㅇㅇ우요ㅇ우ㅇ요ㅇㅇ",
-]
+# Startup joins the first repeated strip at its downward entry.
+border_prefix = ["아야", "ㅇㅇ", "ㅇㅇ", "ㅇㅇ"]
 
 border_repeat = [
     "ㅇ유오ㅇ유ㅇ오ㅇㅇ",
@@ -168,13 +164,6 @@ border_right = [
     "ㅇㅇ",
     "아아",
     "ㅇㅇ",
-]
-
-border_first_naive = [
-    "야ㅇ아우오아유우아오오",
-    "ㅇㅇㅇ우오ㅇ유어야ㅇ오",
-    "ㅇㅇㅇ우ㅇ우어ㅇ요어ㅇ",
-    "ㅇㅇㅇ우요우아우요오여",
 ]
 
 border_repeat_naive = [

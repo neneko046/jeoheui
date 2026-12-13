@@ -6,12 +6,11 @@ from . import template12, template9
 def _borders(templates, width, modulo):
     if templates is template9:
         suffix = "_naive" if modulo else ""
-        first = getattr(templates, "border_first" + suffix)
         repeat = getattr(templates, "border_repeat" + suffix)
         left = getattr(templates, "border_left" + suffix)
         right = getattr(templates, "border_right" + suffix)
-        border = [a + b * (width - 1) + "ㅇㅇ"
-                  for a, b in zip(first, repeat)]
+        border = [a + b * width + "ㅇㅇ"
+                  for a, b in zip(templates.border_prefix, repeat)]
         return border[:2], border[2:], left, right
 
     top = templates.template_border_top_naive if modulo else templates.template_border_top
