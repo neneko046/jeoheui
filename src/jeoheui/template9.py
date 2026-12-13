@@ -1,6 +1,6 @@
 """9x9 tiles with a shared operation for absolute directions."""
 
-from ._types import Overshoot
+from ._types import Border, Overshoot
 
 template_default = [
     "유처오유처아요우어",
@@ -205,13 +205,20 @@ border_right_naive = [
 ]
 
 
-def borders(
-    width: int, overshoot: Overshoot
-) -> tuple[list[str], list[str], list[str], list[str]]:
-    if overshoot == "modulo":
-        repeat, left, right = border_repeat_naive, border_left_naive, border_right_naive
-    else:
-        repeat, left, right = border_repeat, border_left, border_right
+def _border(repeat: list[str], left: list[str], right: list[str]) -> Border:
+    return Border(
+        top_left=border_prefix[:2],
+        top=repeat[:2],
+        top_right=["ㅇㅇ", "ㅇㅇ"],
+        left=left,
+        right=right,
+        bottom_left=border_prefix[2:],
+        bottom=repeat[2:],
+        bottom_right=["ㅇㅇ", "ㅇㅇ"],
+    )
 
-    horizontal = [a + b * width + "ㅇㅇ" for a, b in zip(border_prefix, repeat)]
-    return horizontal[:2], horizontal[2:], left, right
+
+borders: dict[Overshoot, Border] = {
+    "edge": _border(border_repeat, border_left, border_right),
+    "modulo": _border(border_repeat_naive, border_left_naive, border_right_naive),
+}

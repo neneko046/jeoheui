@@ -1,6 +1,6 @@
 """Build the original 12x12 templates from rotated 6x6 quadrants."""
 
-from ._types import Overshoot
+from ._types import Border, Overshoot
 
 
 def _rotate(grid: list[str], turns: int = 1) -> list[str]:
@@ -124,22 +124,22 @@ hangul_templates = [
     template_i,
 ]
 
-template_border_intersection = ["아"]
-border = ["아우ㅇ우ㅇ여"]
-border_naive = ["아우ㅇ우ㅇ우"]
-template_border_top = _join(border, _rotate(border, 2))
-template_border_left = _rotate(template_border_top)
-template_border_top_naive = _join(border_naive, _rotate(border_naive, 2))
-template_border_left_naive = _rotate(template_border_top_naive)
+def _border(part: list[str]) -> Border:
+    top = _join(part, _rotate(part, 2))
+    left = _rotate(top)
+    return Border(
+        top_left=["아"],
+        top=top,
+        top_right=[""],
+        left=left,
+        right=[""] * len(left),
+        bottom_left=[],
+        bottom=[],
+        bottom_right=[],
+    )
 
 
-def borders(
-    width: int, overshoot: Overshoot
-) -> tuple[list[str], list[str], list[str], list[str]]:
-    if overshoot == "modulo":
-        top, left = template_border_top_naive, template_border_left_naive
-    else:
-        top, left = template_border_top, template_border_left
-
-    top = [a + b * width for a, b in zip(template_border_intersection, top)]
-    return top, [], left, [""] * len(left)
+borders: dict[Overshoot, Border] = {
+    "edge": _border(["아우ㅇ우ㅇ여"]),
+    "modulo": _border(["아우ㅇ우ㅇ우"]),
+}

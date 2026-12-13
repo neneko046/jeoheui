@@ -50,8 +50,11 @@ def compile(
         (False, False): templates.template_nop_ignored,
     }
     marker = {ord("ㅇ"): ord(filler)}
-    border_top, border_bottom, left, right = templates.borders(width, overshoot)
-    output = [row.translate(marker) for row in border_top]
+    border = templates.borders[overshoot]
+    output = [
+        (a + b * width + c).translate(marker)
+        for a, b, c in zip(border.top_left, border.top, border.top_right)
+    ]
 
     for r, row in enumerate(rows):
         tiles: list[list[str]] = []
@@ -80,8 +83,13 @@ def compile(
             tiles.append([line.translate(translation) for line in tile])
         for i, parts in enumerate(zip(*tiles)):
             output.append(
-                left[i].translate(marker) + "".join(parts) + right[i].translate(marker)
+                border.left[i].translate(marker)
+                + "".join(parts)
+                + border.right[i].translate(marker)
             )
 
-    output.extend(row.translate(marker) for row in border_bottom)
+    output.extend(
+        (a + b * width + c).translate(marker)
+        for a, b, c in zip(border.bottom_left, border.bottom, border.bottom_right)
+    )
     return "\n".join(output) + "\n"
