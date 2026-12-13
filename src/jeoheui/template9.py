@@ -1,7 +1,4 @@
-"""Asymmetric 9x9 routing patterns and their reflected variants."""
-
-# The absolute-direction and padding patterns have independent routes.
-# Only the operation direction changes for the three reflection vowels.
+"""9x9 tiles with a shared operation for absolute directions."""
 
 template_default = [
     "유처오유처아요우어",
@@ -15,113 +12,51 @@ template_default = [
     "ㅇ우차요유어차요ㅇ",
 ]
 
-template_u = [
-    "유처오어차아유유어",
-    "야ㅇ추ㅇ유ㅇ요ㅇ추",
-    "유ㅇ유요ㅇ여야여유",
+# All executing entries converge at (4, 2); the four skip lanes
+# bypass the operation. The normal and reversed outcomes leave through
+# (5, 2) and (3, 2), in either order.
+_absolute_core = [
+    "야아야ㅇ유ㅇㅇㅇㅇ",
+    "오ㅇㅇㅇ유ㅇ요ㅇ우",
+    "ㅇㅇㅇㅇ유ㅇ여ㅇ여",
     "ㅇㅇㅇㅇ유ㅇ요ㅇㅇ",
-    "유ㅇ여ㅇ여요여아여",
-    "야여초여유여요여초",
-    "아유야ㅇ야요어요여",
-    "요야ㅇ야유야요야ㅇ",
-    "ㅇ우처야ㅇ요차요ㅇ",
+    "ㅇㅇㅇㅇ여ㅇ요ㅇㅇ",
+    "ㅇ여ㅇ여유여요여우",
+    "ㅇㅇ요ㅇㅇㅇ요ㅇ여",
+    "야야오야유야요야ㅇ",
+    "ㅇㅇ오ㅇㅇㅇ요ㅇㅇ",
 ]
 
-template_yu = [
-    "유차아유처아요유어",
-    "야ㅇ초ㅇ유ㅇ요ㅇ초",
-    "야ㅇ야유야여요여여",
-    "ㅇㅇㅇㅇ유ㅇ요ㅇㅇ",
-    "야ㅇ요아유아요요어",
-    "야여추여유여요여초",
-    "요ㅇ야ㅇ유요요요여",
-    "요야ㅇ야유야요야ㅇ",
-    "요어차아유요차요ㅇ",
-]
+_moves = dict(zip("아야어여오요우유",
+                  ((0, 1), (0, 2), (0, -1), (0, -2),
+                   (-1, 0), (-2, 0), (1, 0), (2, 0))))
 
-template_a = [
-    "유차아유처아유우어",
-    "야여초ㅇ유ㅇ요야초",
-    "야오어야여야여오여",
-    "ㅇㅇㅇㅇ유ㅇ요ㅇㅇ",
-    "ㅇ요요ㅇ아야요요어",
-    "ㅇ여추여유여요여초",
-    "ㅇ요야ㅇ요아요요여",
-    "야야요야유야요야ㅇ",
-    "ㅇ요차아요요차요ㅇ",
-]
 
-template_ya = [
-    "유차아유처유어ㅇ여",
-    "야ㅇ초ㅇ유ㅇ요ㅇ추",
-    "유ㅇ야유유어ㅇ유어",
-    "ㅇㅇㅇㅇ유ㅇ요ㅇㅇ",
-    "우ㅇ여유여ㅇㅇ유요",
-    "여여추여유여요여초",
-    "요ㅇ아야요야여유여",
-    "야야요야유야요야야",
-    "요어차요요어차아오",
-]
+def _absolute_pair(operation, down, up):
+    grid = [list(row) for row in _absolute_core]
+    for r, path in ((5, down), (3, up)):
+        c = 2
+        for char in path:
+            grid[r][c] = char
+            dr, dc = _moves[char]
+            r, c = r + dr, c + dc
 
-template_o = [
-    "유차오어처아유ㅇ여",
-    "야ㅇ초ㅇ유ㅇ요ㅇ추",
-    "아유유요ㅇㅇ유ㅇ유",
-    "ㅇㅇㅇㅇ유ㅇ요ㅇㅇ",
-    "ㅇ유어요여여여여어",
-    "야여추여유여요여초",
-    "ㅇ유아요야ㅇ요요여",
-    "요야ㅇ야유야요야ㅇ",
-    "ㅇ우차요요어차요ㅇ",
-]
+    # Reversing the operation swaps the two logical output directions.
+    grid[4][2] = operation
+    forward = ["".join(row) for row in grid]
+    grid[4][2] = {"추": "초", "초": "추"}[operation]
+    return forward, ["".join(row) for row in grid]
 
-template_yo = [
-    "유차아유처유요여어",
-    "야ㅇ초ㅇ유ㅇ요ㅇ추",
-    "야ㅇ유아야유요ㅇ유",
-    "ㅇㅇㅇㅇ유ㅇ요ㅇㅇ",
-    "ㅇ아야요유어ㅇ유어",
-    "ㅇ여추여유여요여초",
-    "ㅇ요아요유여여여여",
-    "야야요야유야요야ㅇ",
-    "ㅇ요차요유어차요ㅇ",
-]
 
-template_eo = [
-    "유처아우차유ㅇ우어",
-    "야여추야유야요야추",
-    "아오아여ㅇ여ㅇ여어",
-    "ㅇㅇㅇ요유ㅇ요ㅇㅇ",
-    "요야아오ㅇ여ㅇ요요",
-    "ㅇ여추여유여요여초",
-    "요요여어ㅇ요어요여",
-    "야야요야유야요야ㅇ",
-    "ㅇ요차요ㅇ요차요ㅇ",
-]
+template_u, template_o = _absolute_pair("추", "여우아유우", "요요")
+template_yu, template_yo = _absolute_pair("추", "여우아야아유유", "요아오야아요")
+template_a, template_eo = _absolute_pair("추", "여요아야요야야야", "요어여")
+template_ya, template_yeo = _absolute_pair("초", "여여", "아야야우유유아오야")
 
-template_yeo = [
-    "유차아유처아유ㅇ여",
-    "야ㅇ초ㅇ유ㅇ요ㅇ추",
-    "야ㅇ유우유여여여유",
-    "유ㅇ여어유ㅇ요ㅇㅇ",
-    "ㅇ아야요유ㅇㅇ요어",
-    "여여추여유여요여초",
-    "ㅇ요아요야ㅇ야요우",
-    "야야요야유야요야야",
-    "ㅇ요차요요어차요ㅇ",
-]
-
-template_nop = [
-    "ㅇ유오ㅇ아유요어ㅇ",
-    "야여아야유야요야유",
-    "ㅇ유요ㅇㅇ유ㅇ요ㅇ",
-    "ㅇ요오여유여요여어",
-    "우유여ㅇ여유여요여",
-    "여여요여유여요여오",
-    "야유아유유어아요ㅇ",
-    "오야요야유야요야야",
-    "ㅇ우오야유야요아오",
-]
+# A counted no-op has the same normal routes as a passive operation.
+template_nop = [row.translate(str.maketrans("차처초추", "아어오우"))
+                for row in template_default]
+template_nop[0] = template_nop[0][:5] + "ㅇ요ㅇㅇ"  # Reverse-only cells.
 
 template_nop_ignored = [
     "유어유어유여요여어",
