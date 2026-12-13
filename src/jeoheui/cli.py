@@ -4,7 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from . import normalize
+from . import compile
 from ._types import Construction, Horizontal, Overshoot, Vertical
 
 
@@ -19,7 +19,7 @@ class Arguments(argparse.Namespace):
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="Normalize Aheui source.")
+    parser = argparse.ArgumentParser(description="Compile Aheui source into Aheui.")
     parser.add_argument("input", help="input file, or - for stdin")
     parser.add_argument(
         "output", nargs="?", default="-", help="output file (default: stdout)"
@@ -40,7 +40,7 @@ def main(argv: list[str] | None = None) -> None:
             if args.input == "-"
             else Path(args.input).read_text(encoding="utf-8")
         )
-        output = normalize(
+        output = compile(
             source,
             construction=args.construction,
             horizontal=args.horizontal,

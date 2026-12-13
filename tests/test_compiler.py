@@ -9,7 +9,7 @@ from pathlib import Path
 
 from graph import ABSOLUTE, NOP, Config, Graph, compare, decompose
 
-from jeoheui import Construction, normalize, template9, template12
+from jeoheui import Construction, compile, template9, template12
 
 CONSTRUCTIONS: dict[Construction, tuple[int, int]] = {
     "12x12": (12, 1),
@@ -164,11 +164,11 @@ class CompilerTests(unittest.TestCase):
             )
 
     def test_bottom_comment(self) -> None:
-        rows = normalize("x", construction="12x12").splitlines()
+        rows = compile("x", construction="12x12").splitlines()
         self.assertEqual([row[1:] for row in rows[1:]], template12.template_nop)
 
     def test_default(self) -> None:
-        self.assertEqual(normalize("하"), normalize("하", construction="9x9"))
+        self.assertEqual(compile("하"), compile("하", construction="9x9"))
 
     def test_geometry(self) -> None:
         fixtures = [
@@ -204,7 +204,7 @@ class CompilerTests(unittest.TestCase):
                         construction=construction, config=config, source=source
                     ):
                         expected = Graph(source, config)
-                        output = normalize(
+                        output = compile(
                             source,
                             construction=construction,
                             horizontal=config.horizontal,
@@ -229,7 +229,7 @@ class CompilerTests(unittest.TestCase):
         source = "뷰\n박\nx"
         for construction in CONSTRUCTIONS:
             expected = Graph(source)
-            default = normalize(source, construction=construction)
+            default = compile(source, construction=construction)
             mask = {
                 (r, c)
                 for r, row in enumerate(default.splitlines())
@@ -238,21 +238,21 @@ class CompilerTests(unittest.TestCase):
             }
             self.assertTrue(mask)
             for filler in ("하", "아", "x"):
-                output = normalize(source, construction=construction, filler=filler)
+                output = compile(source, construction=construction, filler=filler)
                 target = Graph(output)
                 self.assert_output_grid(target, filler_mask=mask)
                 self.assertTrue(compare(expected, target).equivalent)
 
     def test_empty(self) -> None:
         for construction, source in product(CONSTRUCTIONS, ("", "\n", "\n\n")):
-            graph = Graph(normalize(source, construction=construction))
+            graph = Graph(compile(source, construction=construction))
             self.assert_output_grid(graph)
             self.assertIsNone(graph.resolve(graph.entry)[0])
 
     def test_newlines(self) -> None:
-        expected = normalize("뷰\n박\nx")
+        expected = compile("뷰\n박\nx")
         for source in ("뷰\n박\nx\n", "뷰\r\n박\r\nx\r\n", "뷰\r박\rx\r"):
-            self.assertEqual(normalize(source), expected)
+            self.assertEqual(compile(source), expected)
 
     def test_cli(self) -> None:
         command = [sys.executable, "-m", "jeoheui"]
@@ -266,7 +266,7 @@ class CompilerTests(unittest.TestCase):
             )
             self.assertEqual(
                 output.read_text(encoding="utf-8"),
-                normalize("뷰\n박\nx", construction="12x12"),
+                compile("뷰\n박\nx", construction="12x12"),
             )
         result = subprocess.run(
             command + ["-"],
@@ -276,7 +276,7 @@ class CompilerTests(unittest.TestCase):
             capture_output=True,
             check=True,
         )
-        self.assertEqual(result.stdout, normalize("하"))
+        self.assertEqual(result.stdout, compile("하"))
 
 
 if __name__ == "__main__":

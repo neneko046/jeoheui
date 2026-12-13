@@ -4,7 +4,7 @@ from . import template9, template12
 from ._types import Construction, Horizontal, Overshoot, Vertical
 
 
-def normalize(
+def compile(
     source: str,
     *,
     construction: Construction = "9x9",

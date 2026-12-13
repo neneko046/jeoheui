@@ -8,7 +8,7 @@ jeoheui input.aheui output.aheui
 ```
 
 ```python
-from jeoheui import normalize
+import jeoheui
 
-output = normalize(source)
+output = jeoheui.compile(source)
 ```
