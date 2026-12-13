@@ -1,5 +1,7 @@
 """9x9 tiles with a shared operation for absolute directions."""
 
+from ._types import Overshoot
+
 template_default = [
     "유처오유처아요우어",
     "야여차야유야요야추",
