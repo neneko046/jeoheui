@@ -19,29 +19,34 @@ class CompilerTests(unittest.TestCase):
         shape: tuple[int, int] | None = None,
         filler_mask: set[tuple[int, int]] | None = None,
     ) -> None:
-        self.assertTrue(all(len(row) == graph.width for row in graph.rows),
-                        "output must be rectangular")
+        self.assertTrue(
+            all(len(row) == graph.width for row in graph.rows),
+            "output must be rectangular",
+        )
         if shape is not None:
             self.assertEqual((graph.height, graph.width), shape)
         for state, node in graph.nodes.items():
             self.assertNotEqual(node.char, "ㅇ", ("reachable filler", state))
             if filler_mask is not None:
-                self.assertNotIn((state.row, state.col), filler_mask,
-                                 ("reachable filler", state))
+                self.assertNotIn(
+                    (state.row, state.col), filler_mask, ("reachable filler", state)
+                )
             self.assertIsNotNone(node.instruction, ("executed comment", state))
             assert node.instruction is not None
             initial, vowel, _ = node.instruction
             self.assertIn(vowel, ABSOLUTE, ("implicit direction", state))
             if initial != NOP:
-                self.assertIn(vowel, (0, 4, 8, 13),
-                              ("non-unit computation", state))
+                self.assertIn(vowel, (0, 4, 8, 13), ("non-unit computation", state))
             for edge in node.edges.values():
                 if edge.wrapped:
-                    self.assertEqual(sum(map(abs, edge.delta)), 1,
-                                     ("non-unit wrap", state))
+                    self.assertEqual(
+                        sum(map(abs, edge.delta)), 1, ("non-unit wrap", state)
+                    )
                 if initial != NOP:
-                    self.assertIsNone(graph.nodes[edge.target].label,
-                                      ("consecutive operations", state))
+                    self.assertIsNone(
+                        graph.nodes[edge.target].label,
+                        ("consecutive operations", state),
+                    )
 
     def test_invalid_output_grids(self) -> None:
         cases = [
@@ -65,31 +70,46 @@ class CompilerTests(unittest.TestCase):
         def entry(direction: int, phase: int) -> tuple[int, int]:
             lane = lanes[direction][phase != 0]
             depth = int(phase == 2)
-            return ((depth, lane), (lane, depth),
-                    (8-depth, lane), (lane, 8-depth))[direction]
+            return ((depth, lane), (lane, depth), (8 - depth, lane), (lane, 8 - depth))[
+                direction
+            ]
 
-        cases: list[tuple[list[str], int | None, int | None, tuple[int, ...] | None]] = [
+        cases: list[
+            tuple[list[str], int | None, int | None, tuple[int, ...] | None]
+        ] = [
             (tile, direction, phase, None)
-            for direction, pair in enumerate((
-                (template9.template_u, template9.template_yu),
-                (template9.template_a, template9.template_ya),
-                (template9.template_o, template9.template_yo),
-                (template9.template_eo, template9.template_yeo)))
+            for direction, pair in enumerate(
+                (
+                    (template9.template_u, template9.template_yu),
+                    (template9.template_a, template9.template_ya),
+                    (template9.template_o, template9.template_yo),
+                    (template9.template_eo, template9.template_yeo),
+                )
+            )
             for tile, phase in zip(pair, (0, 2))
         ]
-        cases.extend((tile, None, None, ignored) for tile, ignored in (
-            (template9.template_nop, ()),
-            (template9.template_nop_ignored_h, (1, 3)),
-            (template9.template_nop_ignored_v, (0, 2)),
-            (template9.template_nop_ignored, (0, 1, 2, 3)),
-        ))
+        cases.extend(
+            (tile, None, None, ignored)
+            for tile, ignored in (
+                (template9.template_nop, ()),
+                (template9.template_nop_ignored_h, (1, 3)),
+                (template9.template_nop_ignored_v, (0, 2)),
+                (template9.template_nop_ignored, (0, 1, 2, 3)),
+            )
+        )
         for tile, forced, speed, ignored in cases:
             reached: set[tuple[int, int]] = set()
             for direction, phase in product(range(4), range(3)):
                 executes = forced is not None and phase != 2
-                for reverse in ((False, True) if executes else (False,)):
-                    with self.subTest(forced=forced, speed=speed, ignored=ignored,
-                                      direction=direction, phase=phase, reverse=reverse):
+                for reverse in (False, True) if executes else (False,):
+                    with self.subTest(
+                        forced=forced,
+                        speed=speed,
+                        ignored=ignored,
+                        direction=direction,
+                        phase=phase,
+                        reverse=reverse,
+                    ):
                         r, c = entry(direction, phase)
                         seen: set[tuple[int, int]] = set()
                         operations = 0
@@ -117,18 +137,26 @@ class CompilerTests(unittest.TestCase):
                             out_direction = direction
                             out_phase = (
                                 3 - phase
-                                if phase and (ignored is None or direction not in ignored)
+                                if phase
+                                and (ignored is None or direction not in ignored)
                                 else phase
                             )
                         er, ec = entry(out_direction, out_phase)
                         vr, vc = directions[out_direction]
-                        self.assertEqual((r, c), (er+9*vr, ec+9*vc))
-                        self.assertIn((dr, dc), [(vr, vc), (2*vr, 2*vc)])
+                        self.assertEqual((r, c), (er + 9 * vr, ec + 9 * vc))
+                        self.assertIn((dr, dc), [(vr, vc), (2 * vr, 2 * vc)])
                         if out_phase == 2:
-                            self.assertEqual((dr, dc), (2*vr, 2*vc))
+                            self.assertEqual((dr, dc), (2 * vr, 2 * vc))
                         self.assertEqual(operations, int(executes))
-            self.assertEqual(reached, {(r, c) for r, row in enumerate(tile)
-                                       for c, char in enumerate(row) if char != "ㅇ"})
+            self.assertEqual(
+                reached,
+                {
+                    (r, c)
+                    for r, row in enumerate(tile)
+                    for c, char in enumerate(row)
+                    if char != "ㅇ"
+                },
+            )
 
     def test_bottom_comment(self) -> None:
         rows = normalize("x", tile_size=12).splitlines()
@@ -138,32 +166,55 @@ class CompilerTests(unittest.TestCase):
         self.assertEqual(normalize("하"), normalize("하", tile_size=9))
 
     def test_geometry(self) -> None:
-        fixtures = ["하", "x", "뷰\n박\nx", "\n뷰하", "유\n\n하",
-                    "뱌x차\n차\nx야하아\n우x", "아차야\n하",
-                    "아우\n차\n하희", "아빠\nx\n하하\nx"]
-        fixtures.extend(chr(0xAC00 + 588*i + 28*v)
-                        for i, v in product((11, 14, 18), range(21)))
+        fixtures = [
+            "하",
+            "x",
+            "뷰\n박\nx",
+            "\n뷰하",
+            "유\n\n하",
+            "뱌x차\n차\nx야하아\n우x",
+            "아차야\n하",
+            "아우\n차\n하희",
+            "아빠\nx\n하하\nx",
+        ]
+        fixtures.extend(
+            chr(0xAC00 + 588 * i + 28 * v) for i, v in product((11, 14, 18), range(21))
+        )
         for a, b in product("아야우유희차박x", repeat=2):
-            fixtures.extend((a+b, a+"\n"+b))
-        fixtures.append((Path(__file__).resolve().parents[1] /
-                         "hello.in.aheui").read_text(encoding="utf-8"))
+            fixtures.extend((a + b, a + "\n" + b))
+        fixtures.append(
+            (Path(__file__).resolve().parents[1] / "hello.in.aheui").read_text(
+                encoding="utf-8"
+            )
+        )
         for h, v, modulo in product((False, True), repeat=3):
-            config = Config(horizontal="rectangular" if h else "row",
-                            vertical="rectangular" if v else "column",
-                            overshoot="modulo" if modulo else "edge")
+            config = Config(
+                horizontal="rectangular" if h else "row",
+                vertical="rectangular" if v else "column",
+                overshoot="modulo" if modulo else "edge",
+            )
             for size, guard in ((12, 1), (9, 4)):
                 for source in fixtures:
                     with self.subTest(size=size, config=config, source=source):
                         expected = Graph(source, config)
-                        output = normalize(source, tile_size=size,
-                                           horizontal=config.horizontal,
-                                           vertical=config.vertical,
-                                           overshoot=config.overshoot)
-                        target = Graph(output, Config(horizontal="rectangular",
-                                                      vertical="rectangular"))
+                        output = normalize(
+                            source,
+                            tile_size=size,
+                            horizontal=config.horizontal,
+                            vertical=config.vertical,
+                            overshoot=config.overshoot,
+                        )
+                        target = Graph(
+                            output,
+                            Config(horizontal="rectangular", vertical="rectangular"),
+                        )
                         self.assert_output_grid(
-                            target, (size*expected.height+guard,
-                                     size*expected.width+guard))
+                            target,
+                            (
+                                size * expected.height + guard,
+                                size * expected.width + guard,
+                            ),
+                        )
                         result = compare(expected, target)
                         self.assertTrue(result.equivalent, result)
 
@@ -172,8 +223,12 @@ class CompilerTests(unittest.TestCase):
         for size in (9, 12):
             expected = Graph(source)
             default = normalize(source, tile_size=size)
-            mask = {(r, c) for r, row in enumerate(default.splitlines())
-                    for c, ch in enumerate(row) if ch == "ㅇ"}
+            mask = {
+                (r, c)
+                for r, row in enumerate(default.splitlines())
+                for c, ch in enumerate(row)
+                if ch == "ㅇ"
+            }
             self.assertTrue(mask)
             for filler in ("하", "아", "x"):
                 output = normalize(source, tile_size=size, filler=filler)
@@ -198,12 +253,20 @@ class CompilerTests(unittest.TestCase):
             source = Path(directory) / "input.aheui"
             output = Path(directory) / "output.aheui"
             source.write_text("뷰\n박\nx", encoding="utf-8")
-            subprocess.run(command + [str(source), str(output), "--tile-size", "12"],
-                           check=True)
-            self.assertEqual(output.read_text(encoding="utf-8"),
-                             normalize("뷰\n박\nx", tile_size=12))
-        result = subprocess.run(command + ["-"], input="하", text=True,
-                                encoding="utf-8", capture_output=True, check=True)
+            subprocess.run(
+                command + [str(source), str(output), "--tile-size", "12"], check=True
+            )
+            self.assertEqual(
+                output.read_text(encoding="utf-8"), normalize("뷰\n박\nx", tile_size=12)
+            )
+        result = subprocess.run(
+            command + ["-"],
+            input="하",
+            text=True,
+            encoding="utf-8",
+            capture_output=True,
+            check=True,
+        )
         self.assertEqual(result.stdout, normalize("하"))
 
 

@@ -25,7 +25,9 @@ def main(argv: list[str] | None = None) -> None:
     )
     parser.add_argument("--tile-size", type=int, choices=(9, 12), default=9)
     parser.add_argument("--horizontal", choices=("row", "rectangular"), default="row")
-    parser.add_argument("--vertical", choices=("column", "rectangular"), default="column")
+    parser.add_argument(
+        "--vertical", choices=("column", "rectangular"), default="column"
+    )
     parser.add_argument("--overshoot", choices=("edge", "modulo"), default="edge")
     parser.add_argument("--filler", default="ㅇ")
     args = Arguments()

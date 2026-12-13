@@ -1,6 +1,6 @@
 """Spatial normalization of Aheui programs."""
 
-from . import template12, template9
+from . import template9, template12
 
 
 def normalize(
