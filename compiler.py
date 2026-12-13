@@ -2,7 +2,6 @@
 
 import io
 import re
-import sys
 
 import template
 
@@ -16,16 +15,16 @@ def compile(source, out_file, newline_in=(u'\r\n', u'\n', u'\r'),
                 ('nop_ignored', 'nop_ignored_v', 'nop_ignored'),
             ), remove_trailing_newline=True,
             remove_leading_newline=False, construction=12):
-    if construction == 9:
-        from compact import compile as compile_compact
-        return compile_compact(
-            source, out_file, newline_in=newline_in,
-            naive_border=naive_border, nop_character=nop_character,
-            newline_out=newline_out, nop_pattern=nop_pattern,
-            remove_trailing_newline=remove_trailing_newline,
-            remove_leading_newline=remove_leading_newline)
-    if construction != 12:
+    if construction not in (9, 12):
         raise ValueError("construction must be 9 or 12")
+    if construction == 9:
+        import template9 as templates
+        if len(nop_character) != 1 or nop_character in u"\r\n" or nop_character in newline_out:
+            raise ValueError("filler must be one non-delimiter character")
+        if not newline_out or not newline_in or any(not s for s in newline_in):
+            raise ValueError("nonempty delimiters required")
+    else:
+        templates = template
     re_splitlines = re.compile(u'|'.join(
         re.escape(s)
         for s in reversed(sorted(newline_in, key=len))
@@ -52,6 +51,11 @@ def compile(source, out_file, newline_in=(u'\r\n', u'\n', u'\r'),
     height = len(lines)
     width = max(len(line) for line in lines) if lines else 0
 
+    empty = construction == 9 and width == 0
+    if empty:
+        lines = lines or [u""]
+        height, width = len(lines), 1
+
     left_end = [0] * height
     right_end = [len(line) for line in lines]
     top_end = [height] * width
@@ -66,31 +70,37 @@ def compile(source, out_file, newline_in=(u'\r\n', u'\n', u'\r'),
         if top_end[c] > bottom_end[c]:
             bottom_end[c] = top_end[c]
 
-    # templates
-    border_intersection = template.template_border_intersection
-    if naive_border:
-        border_top = template.template_border_top_naive
-        border_left = template.template_border_left_naive
+    # Select the border layout; tile translation is shared by both sizes.
+    if construction == 9:
+        suffix = "_naive" if naive_border else ""
+        first = getattr(templates, "border_first" + suffix)
+        repeat = getattr(templates, "border_repeat" + suffix)
+        border_left = getattr(templates, "border_left" + suffix)
+        border_right = getattr(templates, "border_right" + suffix)
+        border = [a + b * (width - 1) + u"ㅇㅇ" for a, b in zip(first, repeat)]
+        border_top, border_bottom = border[:2], border[2:]
     else:
-        border_top = template.template_border_top
-        border_left = template.template_border_left
+        if naive_border:
+            top = template.template_border_top_naive
+            border_left = template.template_border_left_naive
+        else:
+            top = template.template_border_top
+            border_left = template.template_border_left
+        border_top = [a + b * width for a, b in zip(template.template_border_intersection, top)]
+        border_bottom = []
+        border_right = [u""] * len(border_left)
 
     # TODO: XXX
     nop = [
-        [getattr(template, 'template_' + s) for s in r]
+        [getattr(templates, 'template_' + s) for s in r]
         for r in nop_pattern
     ]
 
-    hangul_templates = template.hangul_templates
+    hangul_templates = templates.hangul_templates
 
-    # top border
-    for r_t in range(len(border_intersection)):
-        translate_table = {
-            0x3147: ord(nop_character),  # ord(u'ㅇ') == 0x3147
-        }
-        out_file.write(border_intersection[r_t].translate(translate_table))
-        for c in range(width):
-            out_file.write(border_top[r_t].translate(translate_table))
+    filler = {0x3147: ord(nop_character)}
+    for row in border_top:
+        out_file.write(row.translate(filler))
         out_file.write(newline_out)
 
     for r, line in enumerate(lines):
@@ -112,7 +122,8 @@ def compile(source, out_file, newline_in=(u'\r\n', u'\n', u'\r'),
                     bottom_over = r > bottom_end[c]
 
                     # XXX
-                    cell_template = nop[1 - top_over + bottom_over][1 - left_over + right_over]
+                    cell_template = (templates.template_nop_ignored if empty else
+                                     nop[1 - top_over + bottom_over][1 - left_over + right_over])
                 else:
                     cell_char = line[c]
                     code_point = ord(cell_char)
@@ -129,7 +140,12 @@ def compile(source, out_file, newline_in=(u'\r\n', u'\n', u'\r'),
                     cell_template = hangul_templates[vowel]
 
                 out_file.write(cell_template[r_t].translate(translate_table))
+            out_file.write(border_right[r_t].translate(filler))
             out_file.write(newline_out)
+
+    for row in border_bottom:
+        out_file.write(row.translate(filler))
+        out_file.write(newline_out)
 
 
 def main(filename_in, filename_out, construction=12):
@@ -142,7 +158,7 @@ def main(filename_in, filename_out, construction=12):
 
 if __name__ == '__main__':
     import argparse
-    parser = argparse.ArgumentParser(description="Normalize Aheui spatially")
+    parser = argparse.ArgumentParser()
     parser.add_argument("input")
     parser.add_argument("output")
     parser.add_argument("--construction", type=int, choices=(9, 12), default=12)
