@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jeoheui"
+version = "0.1.0"
+description = "Spatial normalization of Aheui programs"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.scripts]
+jeoheui = "jeoheui.cli:main"
+
+[tool.setuptools]
+packages = ["jeoheui"]

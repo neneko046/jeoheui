@@ -3,7 +3,12 @@
 Jeoheui translates Aheui programs into Aheui programs with explicit control flow, avoiding differences in how interpreters handle grid boundaries.
 
 ```sh
-python compiler.py input.aheui output.aheui
+pip install .
+jeoheui input.aheui output.aheui
 ```
 
-Use `--construction 9` to generate a more compact program.
+```python
+from jeoheui import normalize
+
+output = normalize(source)
+```

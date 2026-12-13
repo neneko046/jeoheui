@@ -1,18 +1,14 @@
 # coding: utf-8
-import io
+import subprocess
+import sys
+import tempfile
 import unittest
 from itertools import product
 from pathlib import Path
 
-import compiler
-import template
+from jeoheui import normalize
+from jeoheui import template12
 from graph import ABSOLUTE, NOP, Config, Graph, compare
-
-
-def compile_text(source, **kwargs):
-    out = io.StringIO()
-    compiler.compile(source, out, **kwargs)
-    return out.getvalue()
 
 
 class CompilerTests(unittest.TestCase):
@@ -56,11 +52,11 @@ class CompilerTests(unittest.TestCase):
                     self.assert_output_grid(Graph(source))
 
     def test_bottom_comment(self):
-        rows = compile_text("x").splitlines()
-        self.assertEqual([row[1:] for row in rows[1:]], template.template_nop)
+        rows = normalize("x", tile_size=12).splitlines()
+        self.assertEqual([row[1:] for row in rows[1:]], template12.template_nop)
 
     def test_default(self):
-        self.assertEqual(compile_text("하"), compile_text("하", construction=12))
+        self.assertEqual(normalize("하"), normalize("하", tile_size=9))
 
     def test_geometry(self):
         fixtures = ["하", "x", "뷰\n박\nx", "\n뷰하", "유\n\n하",
@@ -72,21 +68,18 @@ class CompilerTests(unittest.TestCase):
             fixtures.extend((a+b, a+"\n"+b))
         fixtures.append((Path(__file__).resolve().parents[1] /
                          "hello.in.aheui").read_text(encoding="utf-8"))
-        kinds = {(True, True): "nop", (False, True): "nop_ignored_h",
-                 (True, False): "nop_ignored_v", (False, False): "nop_ignored"}
         for h, v, modulo in product((False, True), repeat=3):
             config = Config(horizontal="rectangular" if h else "row",
                             vertical="rectangular" if v else "column",
                             overshoot="modulo" if modulo else "edge")
-            pattern = tuple(tuple(kinds[h or c == 1, v or r == 1]
-                                  for c in range(3)) for r in range(3))
             for size, guard in ((12, 1), (9, 4)):
                 for source in fixtures:
                     with self.subTest(size=size, config=config, source=source):
                         expected = Graph(source, config)
-                        output = compile_text(source, construction=size,
-                                              naive_border=modulo,
-                                              nop_pattern=pattern)
+                        output = normalize(source, tile_size=size,
+                                           horizontal=config.horizontal,
+                                           vertical=config.vertical,
+                                           overshoot=config.overshoot)
                         target = Graph(output, Config(horizontal="rectangular",
                                                       vertical="rectangular"))
                         self.assert_output_grid(
@@ -99,22 +92,40 @@ class CompilerTests(unittest.TestCase):
         source = "뷰\n박\nx"
         for size in (9, 12):
             expected = Graph(source)
-            default = compile_text(source, construction=size)
+            default = normalize(source, tile_size=size)
             mask = {(r, c) for r, row in enumerate(default.splitlines())
                     for c, ch in enumerate(row) if ch == "ㅇ"}
             self.assertTrue(mask)
             for filler in ("하", "아", "x"):
-                output = compile_text(source, construction=size,
-                                      nop_character=filler)
+                output = normalize(source, tile_size=size, filler=filler)
                 target = Graph(output)
                 self.assert_output_grid(target, filler_mask=mask)
                 self.assertTrue(compare(expected, target).equivalent)
 
-    def test_empty_compact(self):
-        for source in ("", "\n", "\n\n"):
-            graph = Graph(compile_text(source, construction=9))
+    def test_empty(self):
+        for size, source in product((9, 12), ("", "\n", "\n\n")):
+            graph = Graph(normalize(source, tile_size=size))
             self.assert_output_grid(graph)
             self.assertIsNone(graph.resolve(graph.entry)[0])
+
+    def test_newlines(self):
+        expected = normalize("뷰\n박\nx")
+        for source in ("뷰\n박\nx\n", "뷰\r\n박\r\nx\r\n", "뷰\r박\rx\r"):
+            self.assertEqual(normalize(source), expected)
+
+    def test_cli(self):
+        command = [sys.executable, "-m", "jeoheui"]
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "input.aheui"
+            output = Path(directory) / "output.aheui"
+            source.write_text("뷰\n박\nx", encoding="utf-8")
+            subprocess.run(command + [str(source), str(output), "--tile-size", "12"],
+                           check=True)
+            self.assertEqual(output.read_text(encoding="utf-8"),
+                             normalize("뷰\n박\nx", tile_size=12))
+        result = subprocess.run(command + ["-"], input="하", text=True,
+                                encoding="utf-8", capture_output=True, check=True)
+        self.assertEqual(result.stdout, normalize("하"))
 
 
 if __name__ == "__main__":
