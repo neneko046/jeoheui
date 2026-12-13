@@ -124,6 +124,7 @@ hangul_templates = [
     template_i,
 ]
 
+
 def _border(part: list[str]) -> Border:
     top = _join(part, _rotate(part, 2))
     left = _rotate(top)
