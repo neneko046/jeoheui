@@ -204,7 +204,7 @@ border_right_naive = [
 
 
 def borders(
-    width: int, overshoot: str
+    width: int, overshoot: Overshoot
 ) -> tuple[list[str], list[str], list[str], list[str]]:
     if overshoot == "modulo":
         repeat, left, right = border_repeat_naive, border_left_naive, border_right_naive

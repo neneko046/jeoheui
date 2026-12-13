@@ -1,5 +1,7 @@
 """Build the original 12x12 templates from rotated 6x6 quadrants."""
 
+from ._types import Overshoot
+
 
 def _rotate(grid: list[str], turns: int = 1) -> list[str]:
     mapping = (13, 1, 17, 3, 8, 5, 12, 7, 0, 9, 10, 11, 2, 4, 14, 15, 16, 6, 20, 19, 18)
@@ -132,7 +134,7 @@ template_border_left_naive = _rotate(template_border_top_naive)
 
 
 def borders(
-    width: int, overshoot: str
+    width: int, overshoot: Overshoot
 ) -> tuple[list[str], list[str], list[str], list[str]]:
     if overshoot == "modulo":
         top, left = template_border_top_naive, template_border_left_naive

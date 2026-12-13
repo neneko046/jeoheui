@@ -1,15 +1,16 @@
 """Spatial normalization of Aheui programs."""
 
 from . import template9, template12
+from ._types import Horizontal, Overshoot, TileSize, Vertical
 
 
 def normalize(
     source: str,
     *,
-    tile_size: int = 9,
-    horizontal: str = "row",
-    vertical: str = "column",
-    overshoot: str = "edge",
+    tile_size: TileSize = 9,
+    horizontal: Horizontal = "row",
+    vertical: Vertical = "column",
+    overshoot: Overshoot = "edge",
     filler: str = "ㅇ",
 ) -> str:
     """Normalize Aheui source using the selected source grid semantics.

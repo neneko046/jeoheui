@@ -9,7 +9,10 @@ from pathlib import Path
 
 from graph import ABSOLUTE, NOP, Config, Graph, compare, decompose
 
-from jeoheui import normalize, template9, template12
+from jeoheui import TileSize, normalize, template9, template12
+
+TILE_SIZES: tuple[TileSize, ...] = (9, 12)
+CONSTRUCTIONS: tuple[tuple[TileSize, int], ...] = ((12, 1), (9, 4))
 
 
 class CompilerTests(unittest.TestCase):
@@ -193,7 +196,7 @@ class CompilerTests(unittest.TestCase):
                 vertical="rectangular" if v else "column",
                 overshoot="modulo" if modulo else "edge",
             )
-            for size, guard in ((12, 1), (9, 4)):
+            for size, guard in CONSTRUCTIONS:
                 for source in fixtures:
                     with self.subTest(size=size, config=config, source=source):
                         expected = Graph(source, config)
@@ -220,7 +223,7 @@ class CompilerTests(unittest.TestCase):
 
     def test_filler(self) -> None:
         source = "뷰\n박\nx"
-        for size in (9, 12):
+        for size in TILE_SIZES:
             expected = Graph(source)
             default = normalize(source, tile_size=size)
             mask = {
@@ -237,7 +240,7 @@ class CompilerTests(unittest.TestCase):
                 self.assertTrue(compare(expected, target).equivalent)
 
     def test_empty(self) -> None:
-        for size, source in product((9, 12), ("", "\n", "\n\n")):
+        for size, source in product(TILE_SIZES, ("", "\n", "\n\n")):
             graph = Graph(normalize(source, tile_size=size))
             self.assert_output_grid(graph)
             self.assertIsNone(graph.resolve(graph.entry)[0])

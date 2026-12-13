@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 from collections import deque
 from dataclasses import dataclass
+from typing import Literal
 
 ABSOLUTE = {
     0: (0, 1),
@@ -27,12 +28,12 @@ NOP, HALT = 11, 18
 @dataclass(frozen=True)
 class Config:
     # Experimental geometry policies, not named interpreter emulations.
-    horizontal: str = "row"  # row / rectangular
-    vertical: str = "column"  # column / rectangular
-    overshoot: str = "edge"  # edge / modulo
-    newline: str = "universal"  # universal / lf / crlf
-    trailing: str = "one"  # keep / one / all
-    leading: str = "keep"
+    horizontal: Literal["row", "rectangular"] = "row"
+    vertical: Literal["column", "rectangular"] = "column"
+    overshoot: Literal["edge", "modulo"] = "edge"
+    newline: Literal["universal", "lf", "crlf"] = "universal"
+    trailing: Literal["keep", "one", "all"] = "one"
+    leading: Literal["keep", "one", "all"] = "keep"
 
     def __post_init__(self) -> None:
         for value, choices in (

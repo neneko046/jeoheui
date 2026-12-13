@@ -5,15 +5,16 @@ import sys
 from pathlib import Path
 
 from . import normalize
+from ._types import Horizontal, Overshoot, TileSize, Vertical
 
 
 class Arguments(argparse.Namespace):
     input: str
     output: str
-    tile_size: int
-    horizontal: str
-    vertical: str
-    overshoot: str
+    tile_size: TileSize
+    horizontal: Horizontal
+    vertical: Vertical
+    overshoot: Overshoot
     filler: str
 
 
