@@ -3,22 +3,6 @@
 from . import template12, template9
 
 
-def _borders(templates, width, modulo):
-    if templates is template9:
-        suffix = "_naive" if modulo else ""
-        repeat = getattr(templates, "border_repeat" + suffix)
-        left = getattr(templates, "border_left" + suffix)
-        right = getattr(templates, "border_right" + suffix)
-        border = [a + b * width + "ㅇㅇ"
-                  for a, b in zip(templates.border_prefix, repeat)]
-        return border[:2], border[2:], left, right
-
-    top = templates.template_border_top_naive if modulo else templates.template_border_top
-    left = templates.template_border_left_naive if modulo else templates.template_border_left
-    top = [a + b * width for a, b in zip(templates.template_border_intersection, top)]
-    return top, [], left, [""] * len(left)
-
-
 def normalize(source: str, *, tile_size: int = 9,
               horizontal: str = "row", vertical: str = "column",
               overshoot: str = "edge", filler: str = "ㅇ") -> str:
@@ -57,8 +41,7 @@ def normalize(source: str, *, tile_size: int = 9,
         (False, False): templates.template_nop_ignored,
     }
     marker = {ord("ㅇ"): ord(filler)}
-    border_top, border_bottom, left, right = _borders(
-        templates, width, overshoot == "modulo")
+    border_top, border_bottom, left, right = templates.borders(width, overshoot)
     output = [row.translate(marker) for row in border_top]
 
     for r, row in enumerate(rows):

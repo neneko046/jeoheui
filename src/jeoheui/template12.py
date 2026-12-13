@@ -130,3 +130,13 @@ template_border_top = _join(border, _rotate(border, 2))
 template_border_left = _rotate(template_border_top)
 template_border_top_naive = _join(border_naive, _rotate(border_naive, 2))
 template_border_left_naive = _rotate(template_border_top_naive)
+
+
+def borders(width, overshoot):
+    if overshoot == "modulo":
+        top, left = template_border_top_naive, template_border_left_naive
+    else:
+        top, left = template_border_top, template_border_left
+
+    top = [a + b * width for a, b in zip(template_border_intersection, top)]
+    return top, [], left, [""] * len(left)

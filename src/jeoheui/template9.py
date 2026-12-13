@@ -197,3 +197,13 @@ border_right_naive = [
     "아아",
 ]
 
+
+def borders(width, overshoot):
+    if overshoot == "modulo":
+        repeat, left, right = border_repeat_naive, border_left_naive, border_right_naive
+    else:
+        repeat, left, right = border_repeat, border_left, border_right
+
+    horizontal = [a + b * width + "ㅇㅇ"
+                  for a, b in zip(border_prefix, repeat)]
+    return horizontal[:2], horizontal[2:], left, right
