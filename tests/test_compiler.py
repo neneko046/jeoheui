@@ -12,8 +12,8 @@ from graph import ABSOLUTE, NOP, Config, Graph, compare, decompose
 from jeoheui import Construction, normalize, template9, template12
 
 CONSTRUCTIONS: dict[Construction, tuple[int, int]] = {
-    "original": (12, 1),
-    "compact": (9, 4),
+    "12x12": (12, 1),
+    "9x9": (9, 4),
 }
 
 
@@ -68,7 +68,7 @@ class CompilerTests(unittest.TestCase):
                 with self.assertRaisesRegex(AssertionError, reason):
                     self.assert_output_grid(Graph(source))
 
-    def test_compact_tile_ports(self) -> None:
+    def test_9x9_tile_ports(self) -> None:
         directions = ((1, 0), (0, 1), (-1, 0), (0, -1))
         lanes = ((1, 4), (1, 7), (2, 6), (1, 5))
 
@@ -164,11 +164,11 @@ class CompilerTests(unittest.TestCase):
             )
 
     def test_bottom_comment(self) -> None:
-        rows = normalize("x", construction="original").splitlines()
+        rows = normalize("x", construction="12x12").splitlines()
         self.assertEqual([row[1:] for row in rows[1:]], template12.template_nop)
 
     def test_default(self) -> None:
-        self.assertEqual(normalize("하"), normalize("하", construction="compact"))
+        self.assertEqual(normalize("하"), normalize("하", construction="9x9"))
 
     def test_geometry(self) -> None:
         fixtures = [
@@ -261,12 +261,12 @@ class CompilerTests(unittest.TestCase):
             output = Path(directory) / "output.aheui"
             source.write_text("뷰\n박\nx", encoding="utf-8")
             subprocess.run(
-                command + [str(source), str(output), "--construction", "original"],
+                command + [str(source), str(output), "--construction", "12x12"],
                 check=True,
             )
             self.assertEqual(
                 output.read_text(encoding="utf-8"),
-                normalize("뷰\n박\nx", construction="original"),
+                normalize("뷰\n박\nx", construction="12x12"),
             )
         result = subprocess.run(
             command + ["-"],

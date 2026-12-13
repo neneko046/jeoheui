@@ -24,9 +24,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "output", nargs="?", default="-", help="output file (default: stdout)"
     )
-    parser.add_argument(
-        "--construction", choices=("compact", "original"), default="compact"
-    )
+    parser.add_argument("--construction", choices=("9x9", "12x12"), default="9x9")
     parser.add_argument("--horizontal", choices=("row", "rectangular"), default="row")
     parser.add_argument(
         "--vertical", choices=("column", "rectangular"), default="column"

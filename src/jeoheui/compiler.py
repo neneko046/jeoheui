@@ -7,7 +7,7 @@ from ._types import Construction, Horizontal, Overshoot, Vertical
 def normalize(
     source: str,
     *,
-    construction: Construction = "compact",
+    construction: Construction = "9x9",
     horizontal: Horizontal = "row",
     vertical: Vertical = "column",
     overshoot: Overshoot = "edge",
@@ -19,8 +19,8 @@ def normalize(
     column-local or rectangular. Overshoot wraps to the opposite edge
     or preserves the excess distance modulo the extent.
     """
-    if construction not in ("compact", "original"):
-        raise ValueError("construction must be compact or original")
+    if construction not in ("9x9", "12x12"):
+        raise ValueError("construction must be 9x9 or 12x12")
     if horizontal not in ("row", "rectangular"):
         raise ValueError("horizontal must be row or rectangular")
     if vertical not in ("column", "rectangular"):
@@ -30,7 +30,7 @@ def normalize(
     if len(filler) != 1 or filler in "\r\n":
         raise ValueError("filler must be one non-newline character")
 
-    templates = template9 if construction == "compact" else template12
+    templates = template9 if construction == "9x9" else template12
     rows = (
         source.replace("\r\n", "\n").replace("\r", "\n").removesuffix("\n").split("\n")
     )
