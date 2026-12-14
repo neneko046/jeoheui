@@ -67,7 +67,7 @@ class Template9Tests(unittest.TestCase):
                 (r, c)
                 for r, row in enumerate(tile)
                 for c, char in enumerate(row)
-                if char != "ㅇ"
+                if char != 'ㅇ'
             },
         )
 

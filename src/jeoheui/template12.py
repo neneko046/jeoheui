@@ -14,7 +14,7 @@ def _rotate(grid: list[str], turns: int = 1) -> list[str]:
         return char
 
     for _ in range(turns):
-        grid = ["".join(map(rotate_char, column)) for column in zip(*grid[::-1])]
+        grid = [''.join(map(rotate_char, column)) for column in zip(*grid[::-1])]
     return grid
 
 
@@ -28,60 +28,60 @@ def _combine(*parts: list[str]) -> list[str]:
 
 
 branch = [
-    "ㅇ야ㅇ아유유",
-    "ㅇㅇㅇㅇ야ㅇ",
-    "ㅇㅇㅇ유유여",
-    "어ㅇ여어요여",
-    "ㅇㅇㅇ유아우",
-    "ㅇ우어처요여",
+    'ㅇ야ㅇ아유유',
+    'ㅇㅇㅇㅇ야ㅇ',
+    'ㅇㅇㅇ유유여',
+    '어ㅇ여어요여',
+    'ㅇㅇㅇ유아우',
+    'ㅇ우어처요여',
 ]
 
 speed_one = [
-    "ㅇ야ㅇ아유유",
-    "어어ㅇ여ㅇ여",
-    "ㅇㅇㅇ유유여",
-    "어요여어ㅇ여",
-    "ㅇㅇㅇ유아우",
-    "ㅇ요ㅇㅇㅇ우",
+    'ㅇ야ㅇ아유유',
+    '어어ㅇ여ㅇ여',
+    'ㅇㅇㅇ유유여',
+    '어요여어ㅇ여',
+    'ㅇㅇㅇ유아우',
+    'ㅇ요ㅇㅇㅇ우',
 ]
 
 speed_two = [
-    "ㅇ야ㅇ아유유",
-    "ㅇ유ㅇ여ㅇ여",
-    "ㅇㅇㅇ유유여",
-    "어유여어ㅇ여",
-    "ㅇㅇㅇ유아우",
-    "어어ㅇㅇㅇ우",
+    'ㅇ야ㅇ아유유',
+    'ㅇ유ㅇ여ㅇ여',
+    'ㅇㅇㅇ유유여',
+    '어유여어ㅇ여',
+    'ㅇㅇㅇ유아우',
+    '어어ㅇㅇㅇ우',
 ]
 
 pass_ = [
-    "유처우유ㅇ유",
-    "어어야여야여",
-    "아유유처야유",
-    "어요여유여여",
-    "ㅇ유아유ㅇ유",
-    "어요여어요어",
+    '유처우유ㅇ유',
+    '어어야여야여',
+    '아유유처야유',
+    '어요여유여여',
+    'ㅇ유아유ㅇ유',
+    '어요여어요어',
 ]
 
 nop = [
-    "ㅇ유ㅇ유ㅇ유",
-    "어어ㅇ여ㅇ여",
-    "ㅇ유ㅇ유ㅇ유",
-    "어유여여ㅇ여",
-    "ㅇ유ㅇ유ㅇ유",
-    "어어요어ㅇ여",
+    'ㅇ유ㅇ유ㅇ유',
+    '어어ㅇ여ㅇ여',
+    'ㅇ유ㅇ유ㅇ유',
+    '어유여여ㅇ여',
+    'ㅇ유ㅇ유ㅇ유',
+    '어어요어ㅇ여',
 ]
 
 nop_ignored = [
-    "ㅇ유ㅇ유ㅇ유",
-    "어어ㅇ여ㅇ여",
-    "ㅇ유ㅇ유ㅇ유",
-    "어어ㅇ여ㅇ여",
-    "ㅇ유ㅇ유ㅇ유",
-    "어어ㅇ여ㅇ여",
+    'ㅇ유ㅇ유ㅇ유',
+    '어어ㅇ여ㅇ여',
+    'ㅇ유ㅇ유ㅇ유',
+    '어어ㅇ여ㅇ여',
+    'ㅇ유ㅇ유ㅇ유',
+    '어어ㅇ여ㅇ여',
 ]
 
-reflect = [row.replace("처", "차") for row in pass_]
+reflect = [row.replace('처', '차') for row in pass_]
 
 template_a = _combine(speed_one, speed_one, speed_one, branch)
 template_ya = _combine(speed_two, speed_two, speed_two, branch)
@@ -129,11 +129,11 @@ def _border(part: list[str]) -> Border:
     top = _join(part, _rotate(part, 2))
     left = _rotate(top)
     return Border(
-        top_left=["아"],
+        top_left=['아'],
         top=top,
-        top_right=[""],
+        top_right=[''],
         left=left,
-        right=[""] * len(left),
+        right=[''] * len(left),
         bottom_left=[],
         bottom=[],
         bottom_right=[],
@@ -141,6 +141,6 @@ def _border(part: list[str]) -> Border:
 
 
 borders: dict[Overshoot, Border] = {
-    "edge": _border(["아우ㅇ우ㅇ여"]),
-    "modulo": _border(["아우ㅇ우ㅇ우"]),
+    'edge': _border(['아우ㅇ우ㅇ여']),
+    'modulo': _border(['아우ㅇ우ㅇ우']),
 }

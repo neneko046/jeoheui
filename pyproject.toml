@@ -22,6 +22,9 @@ dev = ["ruff", "basedpyright"]
 [tool.ruff]
 target-version = "py39"
 
+[tool.ruff.format]
+quote-style = "single"
+
 [tool.ruff.lint]
 extend-select = ["E", "F", "UP", "B", "SIM", "I"]
 

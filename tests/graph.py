@@ -28,36 +28,36 @@ NOP, HALT = 11, 18
 @dataclass(frozen=True)
 class Config:
     # Experimental geometry policies, not named interpreter emulations.
-    horizontal: Literal["row", "rectangular"] = "row"
-    vertical: Literal["column", "rectangular"] = "column"
-    overshoot: Literal["edge", "modulo"] = "edge"
-    newline: Literal["universal", "lf", "crlf"] = "universal"
-    trailing: Literal["keep", "one", "all"] = "one"
-    leading: Literal["keep", "one", "all"] = "keep"
+    horizontal: Literal['row', 'rectangular'] = 'row'
+    vertical: Literal['column', 'rectangular'] = 'column'
+    overshoot: Literal['edge', 'modulo'] = 'edge'
+    newline: Literal['universal', 'lf', 'crlf'] = 'universal'
+    trailing: Literal['keep', 'one', 'all'] = 'one'
+    leading: Literal['keep', 'one', 'all'] = 'keep'
 
     def __post_init__(self) -> None:
         for value, choices in (
-            (self.horizontal, ("row", "rectangular")),
-            (self.vertical, ("column", "rectangular")),
-            (self.overshoot, ("edge", "modulo")),
-            (self.newline, ("universal", "lf", "crlf")),
-            (self.trailing, ("keep", "one", "all")),
-            (self.leading, ("keep", "one", "all")),
+            (self.horizontal, ('row', 'rectangular')),
+            (self.vertical, ('column', 'rectangular')),
+            (self.overshoot, ('edge', 'modulo')),
+            (self.newline, ('universal', 'lf', 'crlf')),
+            (self.trailing, ('keep', 'one', 'all')),
+            (self.leading, ('keep', 'one', 'all')),
         ):
             if value not in choices:
-                raise ValueError("Invalid policy: " + value)
+                raise ValueError('Invalid policy: ' + value)
 
 
 def parse(text: str, config: Config = Config()) -> tuple[str, ...]:
-    patterns = {"universal": r"\r\n|\n|\r", "lf": r"\n", "crlf": r"\r?\n"}
+    patterns = {'universal': r'\r\n|\n|\r', 'lf': r'\n', 'crlf': r'\r?\n'}
     rows = re.split(patterns[config.newline], text)
     for end, mode in ((-1, config.trailing), (0, config.leading)):
-        while rows and rows[end] == "" and mode != "keep":
+        while rows and rows[end] == '' and mode != 'keep':
             rows.pop(end)
-            if mode == "one":
+            if mode == 'one':
                 break
     if not rows or not any(rows):
-        raise ValueError("Empty code space has no defined entry in this model")
+        raise ValueError('Empty code space has no defined entry in this model')
     return tuple(rows)
 
 
@@ -123,17 +123,17 @@ class Graph:
         if dc:
             lo = 0
             hi = (len(self.rows[s.row]) or self.width) - 1
-            if self.config.horizontal == "rectangular":
+            if self.config.horizontal == 'rectangular':
                 hi = self.width - 1
             value = s.col + dc
         else:
             lo, hi = self._columns[s.col]
-            if self.config.vertical == "rectangular":
+            if self.config.vertical == 'rectangular':
                 lo, hi = 0, self.height - 1
             value = s.row + dr
         wrapped = not lo <= value <= hi
         if wrapped:
-            if self.config.overshoot == "modulo":
+            if self.config.overshoot == 'modulo':
                 value = lo + (value - lo) % (hi - lo + 1)
             else:
                 value = hi if value < lo else lo
@@ -156,9 +156,9 @@ class Graph:
                 dr, dc = -dr, -dc
             elif vowel == 20:
                 dc = -dc
-        edges = {"normal": self.move(s, dr, dc)}
+        edges = {'normal': self.move(s, dr, dc)}
         if ins and ins[0] in REVERSIBLE:
-            edges["reverse"] = self.move(s, -dr, -dc)
+            edges['reverse'] = self.move(s, -dr, -dc)
         return Node(ch, ins, edges)
 
     def _build(self) -> None:
@@ -179,14 +179,14 @@ class Graph:
                 return None, tuple(path + [s])
             seen.add(s)
             path.append(s)
-            s = self.nodes[s].edges["normal"].target
+            s = self.nodes[s].edges['normal'].target
         return s, tuple(path)
 
 
 @dataclass
 class Comparison:
     equivalent: bool
-    reason: str = ""
+    reason: str = ''
     outcomes: tuple[str, ...] = ()
     source_state: State | None = None
     target_state: State | None = None
@@ -217,14 +217,14 @@ def compare(source: Graph, target: Graph) -> Comparison:
         if s is None or t is None:
             if s != t:
                 return Comparison(
-                    False, "silent divergence mismatch", history, s, t, sp, tp
+                    False, 'silent divergence mismatch', history, s, t, sp, tp
                 )
             continue
         a, b = source.nodes[s], target.nodes[t]
         if a.label != b.label:
             return Comparison(
                 False,
-                f"instruction mismatch: {a.label!r} != {b.label!r}",
+                f'instruction mismatch: {a.label!r} != {b.label!r}',
                 history,
                 s,
                 t,
@@ -232,7 +232,7 @@ def compare(source: Graph, target: Graph) -> Comparison:
                 tp,
             )
         if a.edges.keys() != b.edges.keys():
-            return Comparison(False, "branch outcome mismatch", history, s, t, sp, tp)
+            return Comparison(False, 'branch outcome mismatch', history, s, t, sp, tp)
         for outcome in a.edges:
             pending.append(
                 (a.edges[outcome].target, b.edges[outcome].target, history + (outcome,))
